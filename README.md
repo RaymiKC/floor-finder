@@ -4,6 +4,8 @@ A presentation-ready prototype for **FloorFinder**, a marketplace that helps sho
 
 Built with a **React + Vite + TypeScript** frontend, a **Python + FastAPI** API, and **PostgreSQL**. The prototype now includes **JWT authentication and role-based access**, **Swagger UI**, an **MCP server** linked to the API, and an **automated Playwright walkthrough**.
 
+> **Project site:** <https://raymikc.github.io/floor-finder/> — visual overview, screenshot gallery, architecture, security, and the [commercial proposal](https://raymikc.github.io/floor-finder/proposal.html).
+
 > **Demo only.** Accounts, deposits, QR codes, and commissions are sample data. Do not reuse the demo password, database roles, or JWT secret in production. See [Production hardening](#production-hardening) before sharing or deploying.
 
 ## Preview
@@ -328,8 +330,12 @@ ai_support_docs/       ICM governance, agents, workflows, memory, tasks, artifac
   agents/              Overseer and subagent wrappers
 AGENTS.md              repository entry point for all agents
 docs/
+  index.html           GitHub Pages project site
+  proposal.html        rendered proposal page for the site
   PROPOSAL.md          commercial estimates for the client
   screenshots/         presentation captures
+  assets/              site CSS, JavaScript, fonts, and favicon
+  .nojekyll            disable Jekyll processing on GitHub Pages
 docker-compose.yml     PostgreSQL + API + web
 ```
 
