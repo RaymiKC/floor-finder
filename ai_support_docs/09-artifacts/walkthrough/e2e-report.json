@@ -1,0 +1,534 @@
+{
+  "generatedAt": "2026-12-26T20:32:41.375Z",
+  "startedAt": "2026-12-26T20:31:32.872Z",
+  "durationMs": 68502,
+  "status": "passed",
+  "error": null,
+  "webUrl": "http://127.0.0.1:5173",
+  "apiOrigin": "http://127.0.0.1:8000",
+  "browser": "159.0.8154.113",
+  "totals": {
+    "checks": 64,
+    "passed": 64,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "step": "Page 1 - Public home and demo guide",
+      "name": "public search landing renders",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 1 - Public home and demo guide",
+      "name": "guest header shows Sign in",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 1 - Public home and demo guide",
+      "name": "sample search defaults are loaded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 1 - Public home and demo guide",
+      "name": "demo guide opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 1 - Public home and demo guide",
+      "name": "guest sees reset restricted to Admin",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 1 - Search validation and submit",
+      "name": "empty area is rejected with inline validation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 2 - Compare offers, sorting and navigation",
+      "name": "three matching offers are shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 2 - Compare offers, sorting and navigation",
+      "name": "Natural Oak is the lowest whole-box total at $2,200",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 2 - Compare offers, sorting and navigation",
+      "name": "sort by most stock moves Smoked Walnut first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 2 - Compare offers, sorting and navigation",
+      "name": "sort by lowest total restores Natural Oak first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 3 - Offer detail as guest and login redirect",
+      "name": "reserve screen shows 22 boxes, $2,200 total and $110 deposit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 3 - Offer detail as guest and login redirect",
+      "name": "balance and coverage are shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 4 - Login page, failed login, customer sign-in",
+      "name": "three demo role cards are shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 4 - Login page, failed login, customer sign-in",
+      "name": "demo customer email is visible",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 4 - Login page, failed login, customer sign-in",
+      "name": "wrong password shows a generic error",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 4 - Login page, failed login, customer sign-in",
+      "name": "customer session is shown in the header",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 4 - Login page, failed login, customer sign-in",
+      "name": "signed-in customer sees the reserve button",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 5 - Reserve and pickup pass",
+      "name": "pickup pass shows FF-10245 and the full price breakdown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 5 - Reserve and pickup pass",
+      "name": "pickup pass renders a QR code",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 6 - Customer-to-retailer role switch login",
+      "name": "role switch explains the session replacement",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer inventory and assigned store",
+      "name": "retailer is scoped to the assigned store",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer inventory and assigned store",
+      "name": "retailer session is shown in the header",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer inventory and assigned store",
+      "name": "retailer sees the active FF-10245 hold",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer inventory and assigned store",
+      "name": "Natural Oak starts at 30 on hand / 22 held / 8 available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer pickup pass role actions",
+      "name": "retailer pickup pass hides the customer cancel action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer edit quantity and held-stock protection",
+      "name": "valid quantity edit updates on hand and available counts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer edit quantity and held-stock protection",
+      "name": "quantity below held boxes is rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer edit quantity and held-stock protection",
+      "name": "quantity restored to 30 on hand / 22 held / 8 available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer mark sold out on Coastal Oak",
+      "name": "sold-out confirmation opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Retailer mark sold out on Coastal Oak",
+      "name": "sold-out lot shows zero stock and Sold out",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Simulated QR scan and confirm sale",
+      "name": "scan modal shows FF-10245 with sale value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Simulated QR scan and confirm sale",
+      "name": "sale confirmation releases the hold and leaves 8 / 0 / 8",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 7 - Simulated QR scan and confirm sale",
+      "name": "completed reservation appears in recent activity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 8 - Admin referral earnings",
+      "name": "admin KPI cards show $2,200 in completed sales and $110 commission earned",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 8 - Admin referral earnings",
+      "name": "FF-10245 referral row is Completed and Earned",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 8 - Admin referral earnings",
+      "name": "admin ledger contains one referral",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 8 - Admin pickup pass role actions",
+      "name": "admin pickup pass hides the customer cancel action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "API function - idempotent confirmation does not double-count commission",
+      "name": "repeat confirm returns 200",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "API function - idempotent confirmation does not double-count commission",
+      "name": "commission stays $110 and sales stay $2,200 after repeat confirm",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "API function - idempotent confirmation does not double-count commission",
+      "name": "admin page still shows one referral and $110 after reload",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 9 - Admin demo guide and reset",
+      "name": "Admin sees the demo reset control",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 9 - Admin demo guide and reset",
+      "name": "reset signs the admin out",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 9 - Admin demo guide and reset",
+      "name": "reset restores Natural Oak stock to 30 available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 9 - Admin demo guide and reset",
+      "name": "reset restores Coastal Oak stock to 60",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 10 - Customer self-registration and sign out",
+      "name": "new customer is registered and signed in",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 10 - Customer self-registration and sign out",
+      "name": "sign out returns the header to guest state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 11 - Route guard and role enforcement",
+      "name": "guest visiting /admin is redirected to login",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 11 - Route guard and role enforcement",
+      "name": "customer attempting /admin sees the access-restricted screen",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 11 - Route guard and role enforcement",
+      "name": "Switch account opens role sign-in with explanation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 12 - Swagger UI with OAuth2 authorization",
+      "name": "Swagger UI loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 12 - Swagger UI with OAuth2 authorization",
+      "name": "Authorize control is present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 12 - Swagger UI with OAuth2 authorization",
+      "name": "Swagger OAuth2 password form submitted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Page 12 - Swagger UI with OAuth2 authorization",
+      "name": "authorized Swagger Execute returns 200",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "step": "Page 12 - Swagger UI with OAuth2 authorization",
+      "name": "Swagger response shows live admin referral metrics",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile login: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile home: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile offers: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile reserve: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile reservation: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile retailer: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile admin: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile admin shows completed FF-10245, $2,200 sale and $110 commission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile pass - complete sample flow",
+      "name": "mobile admin reset restores clean state and signs out",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Final console check",
+      "name": "no browser console errors ()",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "01-public-home",
+      "file": "screenshots/01-public-home.png",
+      "fullPage": false
+    },
+    {
+      "name": "02-offers",
+      "file": "screenshots/02-offers.png",
+      "fullPage": true
+    },
+    {
+      "name": "03-offer-detail-guest",
+      "file": "screenshots/03-offer-detail-guest.png",
+      "fullPage": true
+    },
+    {
+      "name": "04-login",
+      "file": "screenshots/04-login.png",
+      "fullPage": false
+    },
+    {
+      "name": "05-offer-detail-customer",
+      "file": "screenshots/05-offer-detail-customer.png",
+      "fullPage": true
+    },
+    {
+      "name": "06-reservation",
+      "file": "screenshots/06-reservation.png",
+      "fullPage": true
+    },
+    {
+      "name": "07-login-switch",
+      "file": "screenshots/07-login-switch.png",
+      "fullPage": false
+    },
+    {
+      "name": "08-retailer-hold",
+      "file": "screenshots/08-retailer-hold.png",
+      "fullPage": true
+    },
+    {
+      "name": "09-edit-protected",
+      "file": "screenshots/09-edit-protected.png",
+      "fullPage": false
+    },
+    {
+      "name": "10-retailer-coastal-soldout",
+      "file": "screenshots/10-retailer-coastal-soldout.png",
+      "fullPage": true
+    },
+    {
+      "name": "11-scan-modal",
+      "file": "screenshots/11-scan-modal.png",
+      "fullPage": false
+    },
+    {
+      "name": "12-retailer-sold",
+      "file": "screenshots/12-retailer-sold.png",
+      "fullPage": true
+    },
+    {
+      "name": "13-admin-referrals",
+      "file": "screenshots/13-admin-referrals.png",
+      "fullPage": true
+    },
+    {
+      "name": "14-demo-guide-admin",
+      "file": "screenshots/14-demo-guide-admin.png",
+      "fullPage": false
+    },
+    {
+      "name": "15-home-after-reset",
+      "file": "screenshots/15-home-after-reset.png",
+      "fullPage": false
+    },
+    {
+      "name": "16-register",
+      "file": "screenshots/16-register.png",
+      "fullPage": false
+    },
+    {
+      "name": "17-forbidden",
+      "file": "screenshots/17-forbidden.png",
+      "fullPage": false
+    },
+    {
+      "name": "18-swagger",
+      "file": "screenshots/18-swagger.png",
+      "fullPage": false
+    },
+    {
+      "name": "19-swagger-authorized",
+      "file": "screenshots/19-swagger-authorized.png",
+      "fullPage": false
+    },
+    {
+      "name": "20-mobile-login",
+      "file": "screenshots/20-mobile-login.png",
+      "fullPage": true
+    },
+    {
+      "name": "21-mobile-home-customer",
+      "file": "screenshots/21-mobile-home-customer.png",
+      "fullPage": false
+    },
+    {
+      "name": "22-mobile-offers",
+      "file": "screenshots/22-mobile-offers.png",
+      "fullPage": false
+    },
+    {
+      "name": "23-mobile-reserve",
+      "file": "screenshots/23-mobile-reserve.png",
+      "fullPage": true
+    },
+    {
+      "name": "24-mobile-reservation",
+      "file": "screenshots/24-mobile-reservation.png",
+      "fullPage": true
+    },
+    {
+      "name": "25-mobile-retailer",
+      "file": "screenshots/25-mobile-retailer.png",
+      "fullPage": true
+    },
+    {
+      "name": "26-mobile-admin",
+      "file": "screenshots/26-mobile-admin.png",
+      "fullPage": true
+    }
+  ],
+  "browserErrors": []
+}

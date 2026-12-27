@@ -1,0 +1,12 @@
+{
+  "name": "floorfinder-walkthrough",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "walkthrough": "node walkthrough.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "servers": {
+    "floorfinder": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/mcp_server/.venv/Scripts/python.exe",
+      "args": ["-m", "floorfinder_mcp.server"],
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/mcp_server",
+        "FLOORFINDER_API_URL": "http://127.0.0.1:8000",
+        "FLOORFINDER_API_TOKEN": "${input:floorfinderApiToken}",
+        "FLOORFINDER_MCP_ALLOW_WRITES": "0"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "floorfinderApiToken",
+      "description": "FloorFinder API bearer token (leave empty to use only public tools). Obtain one from POST /api/auth/login.",
+      "password": true
+    }
+  ]
+}

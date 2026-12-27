@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FloorFinder — Prototype &amp; Production Estimate</title>
+  <meta name="description" content="Commercial proposal and production estimate for FloorFinder: clickable prototype fee, revisions, phased app estimate, ongoing costs, and pilot structure.">
+  <meta name="theme-color" content="#1f4d3c">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="FloorFinder home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38">
+            <g transform="translate(8 6) scale(0.72)" fill="#FFFDF9">
+              <path d="M1 9 16 1 31 9 24 13 9 5V9L21 15 16 18Z M1 13 14 20V34L1 27V21L9 25V22L1 18Z M18 20 31 13V19L23 23V26L31 22V27L18 34Z"/>
+            </g>
+          </svg>
+        </span>
+        <span class="brand-name">Floor<em>Finder</em></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html#workspaces">Workspaces</a>
+        <a href="index.html#showcase">Showcase</a>
+        <a href="index.html#security">Security</a>
+        <a href="index.html#architecture">Architecture</a>
+        <a href="proposal.html" aria-current="page">Proposal</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn--ghost btn--sm" href="index.html">Back to overview</a>
+        <a class="btn btn--primary btn--sm" href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">
+          GitHub
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="proposal-hero">
+      <div class="container">
+        <p class="eyebrow">Proposal · FloorFinder.ca</p>
+        <h1>Prototype &amp; production estimate</h1>
+        <p>A working, clickable website prototype — not a static slide deck — with three role-based interfaces, sample data, and the security and developer foundations needed to present the concept to participating stores.</p>
+        <div class="proposal-meta">
+          <span>Prepared for Daniela Toska</span>
+          <span>26 December 2026</span>
+          <span>CAD, excluding HST</span>
+          <span>Valid for 30 days</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="proposal-body">
+      <div class="container">
+        <section class="proposal-section reveal" id="delivered">
+          <h2>1. What has been delivered</h2>
+          <p>A working, clickable website prototype with three role-based interfaces and sample data:</p>
+          <ul>
+            <li><strong>Customer:</strong> search local flooring stock, compare whole-box offers, reserve 22 boxes with a simulated 5% deposit, and receive a pickup pass with QR code and reference <code>FF-10245</code>.</li>
+            <li><strong>Retailer:</strong> view <code>on hand / held / available</code> stock, edit quantities while protecting holds, mark a lot sold out, simulate scanning <code>FF-10245</code>, and confirm the sale.</li>
+            <li><strong>Admin:</strong> track the referral from Reserved to Completed, see the $2,200 sale value and $110 commission earned once, and review pending commission.</li>
+            <li><strong>Demo controls:</strong> five-step Demo guide, admin-only reset, responsive desktop/mobile layouts, and seeded sample stores and lots.</li>
+          </ul>
+          <p><strong>Stack:</strong> React + Vite + TypeScript, Python + FastAPI, PostgreSQL.</p>
+          <p><strong>Prototype hardening included:</strong> email/password sign-in with demo customer, retailer, and admin accounts, role-based access, store-scoped retailer data, owned reservations, protected Swagger endpoints, an MCP server for agent clients, and a local dummy PostgreSQL database. These support store presentations and technical due diligence without changing the fixed prototype fee.</p>
+          <div class="callout">
+            <strong>Note on Figma:</strong> the brief asked for a shareable Figma link and editable source file. This deliverable is the editable source and a running browser prototype, which is more useful for testing the concept and presenting live. If a matching Figma source file is required for design sign-off, it can be produced from these screens as an optional add-on below.
+          </div>
+        </section>
+
+        <section class="proposal-section reveal" id="investment">
+          <h2>2. Investment summary</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Deliverable</th>
+                  <th>Estimate (CAD)</th>
+                  <th>Timeline</th>
+                  <th>Revisions included</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Clickable prototype (as delivered)</strong></td>
+                  <td><strong>$5,500</strong> recommended fixed fee<br>Range: $4,500–$7,000</td>
+                  <td><strong>3 weeks</strong> (15 working days)</td>
+                  <td><strong>2 rounds</strong></td>
+                </tr>
+                <tr>
+                  <td>Optional matching Figma source file</td>
+                  <td>+$900–$1,400</td>
+                  <td>+3–5 working days</td>
+                  <td>1 round</td>
+                </tr>
+                <tr>
+                  <td>Static Figma-only mockup alternative (if no working prototype is needed)</td>
+                  <td>$2,500–$3,500</td>
+                  <td>2 weeks (10 working days)</td>
+                  <td>2 rounds</td>
+                </tr>
+                <tr>
+                  <td><strong>Production MVP — Phase 1 pilot</strong></td>
+                  <td><strong>$30,000–$45,000</strong></td>
+                  <td><strong>10–14 weeks</strong></td>
+                  <td>2 rounds per phase</td>
+                </tr>
+                <tr>
+                  <td><strong>Production app — Phase 2 scale</strong></td>
+                  <td><strong>$18,000–$30,000</strong></td>
+                  <td><strong>6–8 weeks</strong></td>
+                  <td>2 rounds per phase</td>
+                </tr>
+                <tr>
+                  <td><strong>Production total (Phases 1 + 2)</strong></td>
+                  <td><strong>$48,000–$75,000</strong></td>
+                  <td><strong>16–22 weeks</strong></td>
+                  <td>2 rounds per phase</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>What “revisions included” means</h3>
+          <ul>
+            <li>A revision round is one consolidated set of feedback from a single point of contact.</li>
+            <li>Copy tweaks, colour adjustments, spacing, ordering of fields/cards, and small content changes within the approved scope are included.</li>
+            <li>Additional rounds are billed at <strong>$750 per round</strong> or <strong>$95/hour</strong>.</li>
+            <li>New screens, new user roles, new data fields, or a change of flow direction are change requests and are re-quoted.</li>
+          </ul>
+        </section>
+
+        <section class="proposal-section reveal" id="scope">
+          <h2>3. Prototype scope and assumptions</h2>
+          <h3>Included in the prototype fee</h3>
+          <ul>
+            <li>Five linked screens: Customer Search, Compare Offers, Reserve, Retailer Stock &amp; Sales, Admin Referrals.</li>
+            <li>Three role views with a demo switcher, sample stores, 12 sample lots, and sample photos.</li>
+            <li>Working price/box math, 5% deposit, QR pickup pass, inventory hold protection, completion flow, commission ledger, and reset.</li>
+            <li>Responsive web build and source code.</li>
+            <li>One live walkthrough/hand-off call.</li>
+          </ul>
+          <h3>Not included</h3>
+          <ul>
+            <li>User accounts, real payments, real refunds, real QR scanning, POS/inventory integrations, email/SMS, tax, delivery, or production hosting.</li>
+            <li>Figma source file (optional add-on above).</li>
+            <li>Content/photo licensing or a professional photo shoot.</li>
+            <li>HST, third-party fees, or ongoing support.</li>
+          </ul>
+          <h3>Assumptions</h3>
+          <ul>
+            <li>Client feedback is returned within 2 business days at each review point.</li>
+            <li>One point of contact consolidates feedback.</li>
+            <li>Sample branding, copy, and photos are acceptable for the presentation stage.</li>
+          </ul>
+        </section>
+
+        <section class="proposal-section reveal" id="production">
+          <h2>4. Future production app estimate</h2>
+          <p>The production build takes the concept from a convincing prototype to a live marketplace. The estimate is phased so you can validate stores before committing to the full build.</p>
+
+          <div class="phase-grid">
+            <article class="phase-card phase-card--pilot">
+              <span class="phase-card__eyebrow">Phase 1 · Pilot MVP</span>
+              <h3>Pilot MVP</h3>
+              <span class="phase-card__price">$30,000–$45,000 CAD · 10–14 weeks</span>
+              <p>Recommended first step: launch with <strong>2–5 stores in one region</strong> and prove that shoppers will reserve and stores will honour holds.</p>
+              <ul>
+                <li>Customer accounts and authentication; retailer and admin roles with permissions.</li>
+                <li>Real deposits and payments through <strong>Stripe Connect</strong> (5% deposit online, balance paid in store, commission recorded on completion).</li>
+                <li>Real QR pickup validation (unique, single-use codes; scan/redeem from a phone).</li>
+                <li>Retailer inventory management: add/edit lots, stock counts, hold protection, sold-out, CSV bulk import, reservation lookup.</li>
+                <li>Customer email confirmations, reminders, and cancellation/release flow.</li>
+                <li>Admin referral ledger, commission reporting, and payout export (CSV; automated payouts can move to Phase 2).</li>
+                <li>Store and lot pages, search, filters, basic SEO for Mississauga/Brampton launch.</li>
+                <li>Cloud deployment, backups, error monitoring, baseline security, privacy policy and terms support, QA, and launch support.</li>
+                <li>One round of beta testing with participating stores.</li>
+              </ul>
+            </article>
+
+            <article class="phase-card phase-card--scale">
+              <span class="phase-card__eyebrow">Phase 2 · Scale &amp; integrations</span>
+              <h3>Scale &amp; integrations</h3>
+              <span class="phase-card__price">$18,000–$30,000 CAD · 6–8 weeks</span>
+              <p>Expand the pilot once the store loop is proven and the operating model is working.</p>
+              <ul>
+                <li>POS/ERP inventory integrations (for example Lightspeed, Shopify, or custom APIs), or scheduled feed sync.</li>
+                <li>Automated store onboarding and self-serve inventory management.</li>
+                <li>Automated Stripe Connect payouts and reconciliation reports.</li>
+                <li>SMS/push notifications, saved searches, wishlists, and re-engagement emails.</li>
+                <li>Analytics dashboard, conversion tracking, and store performance reports.</li>
+                <li>Bilingual English/French support and accessibility (WCAG 2.1 AA review).</li>
+                <li>PWA/mobile app polish; optional native wrapper if required.</li>
+                <li>Audit logging, stronger admin controls, and reporting exports.</li>
+              </ul>
+            </article>
+          </div>
+
+          <h3>Discount for reusing this prototype</h3>
+          <p>Because the prototype is already built on the proposed production stack, Phase 1 can reuse the data model, API structure, design system, and core screens. Expect roughly <strong>$4,000–$8,000 and 2–3 weeks of savings</strong> compared with starting from a static Figma-only mockup. The prototype itself would still be hardened: authentication, migrations, payment security, and integrations are new work.</p>
+
+          <h3>Lean pilot option</h3>
+          <p>If the first step needs to be smaller: <strong>$22,000–$30,000 CAD, 8–10 weeks</strong> for a single-city pilot with manual store onboarding, CSV inventory upload, Stripe deposit payments, QR confirmation, basic retailer/admin dashboards, and email receipts. Automated payouts, POS integrations, and advanced reporting would be deferred.</p>
+
+          <h3>Suggested pilot structure for stores</h3>
+          <ul>
+            <li><strong>90-day pilot</strong> with 2–5 stores, one city, and one or two flooring categories (for example engineered hardwood and vinyl plank).</li>
+            <li><strong>5% commission on completed sales</strong>, charged only when the store confirms pickup; no listing fee during the pilot.</li>
+            <li>Customer pays the 5% deposit online; the store collects the remaining 95% at pickup.</li>
+            <li>Stores send stock as a CSV or update it in the retailer portal during the pilot; POS integration comes later if the pilot succeeds.</li>
+          </ul>
+        </section>
+
+        <section class="proposal-section reveal" id="ongoing">
+          <h2>5. Ongoing costs (after launch)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Estimated cost</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Hosting &amp; infrastructure</strong></td>
+                  <td><strong>$100–$300 / month</strong></td>
+                  <td>Managed PostgreSQL, app hosting, CDN, backups, transactional email/SMS</td>
+                </tr>
+                <tr>
+                  <td><strong>Maintenance &amp; support</strong></td>
+                  <td><strong>$1,500–$2,500 / month</strong>, or 15–20% of build cost annually</td>
+                  <td>Dependency updates, monitoring, bug fixes, small enhancements; can be scoped as a monthly retainer</td>
+                </tr>
+                <tr>
+                  <td><strong>Payment processing</strong></td>
+                  <td><strong>~2.9% + $0.30 per online transaction</strong></td>
+                  <td>Confirm current Stripe Canada rates; Connect payouts may add a small platform fee</td>
+                </tr>
+                <tr>
+                  <td><strong>Domain, email, SMS</strong></td>
+                  <td><strong>$20–$100 / month</strong></td>
+                  <td>Scales with notification volume</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="proposal-section reveal" id="changes">
+          <h2>6. What changes the production estimate</h2>
+          <p>These variables can move the production price up or down:</p>
+          <ul>
+            <li><strong>Inventory integration:</strong> CSV upload is the lowest-cost path; live POS/ERP integrations typically add <strong>$8,000–$20,000+</strong> per system depending on API quality.</li>
+            <li><strong>Payments &amp; payouts:</strong> single merchant account is simpler; automated marketplace payouts and tax reporting add design, compliance, and Stripe Connect work.</li>
+            <li><strong>Store count and onboarding:</strong> manual onboarding for a few stores is included in the pilot range; self-serve onboarding across dozens of stores adds scope.</li>
+            <li><strong>QR scanning method:</strong> browser-based scanning on staff phones is included; dedicated scanner hardware or native apps are extra.</li>
+            <li><strong>Language &amp; compliance:</strong> English-only single-province launch is the baseline; bilingual EN/FR, multi-province tax handling, and formal privacy/security reviews are extra.</li>
+            <li><strong>Content &amp; photography:</strong> store photography, copywriting, and branding design are not included.</li>
+            <li><strong>Speed:</strong> compressing the timeline by adding parallel resources can add 15–25% to cost.</li>
+          </ul>
+        </section>
+
+        <section class="proposal-section reveal" id="next-steps">
+          <h2>7. Recommended next steps</h2>
+          <ol>
+            <li>Present the clickable prototype to the first 2–5 stores and collect their feedback on stock updates, pickup verification, and commission terms.</li>
+            <li>Confirm the pilot scope: stores, cities, flooring categories, deposit policy, payment provider, and inventory format.</li>
+            <li>Approve Phase 1 scope and sign a fixed-scope statement of work; reserve 2–3 weeks for discovery/auth/payment setup before UI build starts.</li>
+            <li>Launch a soft pilot with real shoppers, then decide on Phase 2 integrations based on data.</li>
+          </ol>
+          <div class="callout">
+            <em>Prices are planning estimates in CAD before applicable taxes and are not a formal fixed-price quotation until scope is confirmed in writing. Third-party fees (payment processing, hosting, SMS/email) are billed at cost or paid directly by FloorFinder.</em>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="cta">
+      <div class="container">
+        <div class="cta-panel reveal">
+          <div>
+            <h2>See the prototype <em>behind the estimate.</em></h2>
+            <p>Open the screenshot gallery, the security overview, the architecture, and the walkthrough guide to see exactly what is already built.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn--ghost" href="index.html">Back to overview</a>
+            <a class="btn btn--ghost" href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">View the source</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="FloorFinder home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="38" height="38">
+                <g transform="translate(8 6) scale(0.72)" fill="#FFFDF9">
+                  <path d="M1 9 16 1 31 9 24 13 9 5V9L21 15 16 18Z M1 13 14 20V34L1 27V21L9 25V22L1 18Z M18 20 31 13V19L23 23V26L31 22V27L18 34Z"/>
+                </g>
+              </svg>
+            </span>
+            <span class="brand-name">Floor<em>Finder</em></span>
+          </a>
+          <p>A working marketplace prototype for clearance and in-stock flooring. Built with React, FastAPI, and PostgreSQL.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Proposal</h4>
+          <a href="#delivered">What has been delivered</a>
+          <a href="#investment">Investment summary</a>
+          <a href="#production">Production estimate</a>
+          <a href="#ongoing">Ongoing costs</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Prototype</h4>
+          <a href="index.html#showcase">Screenshot gallery</a>
+          <a href="index.html#security">Security</a>
+          <a href="index.html#architecture">Architecture</a>
+          <a href="index.html#proof">Tests and verification</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Repo</h4>
+          <a href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">GitHub repository</a>
+          <a href="https://github.com/RaymiKC/floor-finder#readme" target="_blank" rel="noopener">README</a>
+          <a href="https://github.com/RaymiKC/floor-finder/blob/main/docs/PROPOSAL.md" target="_blank" rel="noopener">Markdown proposal</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>FloorFinder prototype · Sample stores and CAD demo pricing · No real payments</p>
+        <p><a href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">github.com/RaymiKC/floor-finder</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

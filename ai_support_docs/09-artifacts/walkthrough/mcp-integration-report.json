@@ -1,0 +1,127 @@
+{
+  "generatedAt": "2026-12-26T20:31:00.906218+00:00",
+  "status": "passed",
+  "error": null,
+  "apiOrigin": "http://127.0.0.1:8000/api",
+  "durationSeconds": 6.31,
+  "totals": {
+    "checks": 19,
+    "passed": 19
+  },
+  "checks": [
+    {
+      "step": "guest",
+      "name": "read tools are registered",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "guest",
+      "name": "write tools are hidden by default",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "guest",
+      "name": "get_meta returns demo metadata",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "guest",
+      "name": "search_offers returns the three sample offers and $2,200 / $110 quote",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "guest",
+      "name": "get_offer returns 22 boxes and $2,090 balance",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "guest",
+      "name": "authenticated tool without token returns a safe error",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "customer",
+      "name": "write tools are registered when explicitly enabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "customer",
+      "name": "get_my_profile returns the customer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "customer",
+      "name": "create_reservation creates FF-10245 with QR pass",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "customer",
+      "name": "get_reservation returns the owned hold",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "customer",
+      "name": "customer token cannot use retailer inventory tool",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "retailer",
+      "name": "retailer only sees the assigned store",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "retailer",
+      "name": "inventory shows 30 on hand / 22 held / 8 available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "retailer",
+      "name": "update_stock keeps valid counts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "retailer",
+      "name": "mark_sold_out zeroes an unheld lot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "retailer",
+      "name": "confirm_sale completes FF-10245 and leaves 8 / 0 / 8",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "admin",
+      "name": "get_admin_overview shows $2,200 sale and $110 commission earned once",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "admin",
+      "name": "reset_demo succeeds for admin",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "admin",
+      "name": "reset restores Natural Oak to 30 available",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}
