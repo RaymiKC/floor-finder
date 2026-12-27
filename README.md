@@ -6,7 +6,7 @@ Built with a **React + Vite + TypeScript** frontend, a **Python + FastAPI** API,
 
 > **Project site:** <https://raymikc.github.io/floor-finder/> with a visual overview, refreshed production screenshot gallery, architecture, security, verified test evidence, and the [commercial proposal](https://raymikc.github.io/floor-finder/proposal.html). `docs/robots.txt` and `docs/sitemap.xml` are included.
 
-> **Production status (verified 2026-12-27 UTC):** the app includes real deposit payments through Stripe Checkout, rotating refresh sessions, pickup-code verification, retailer catalogue management, admin management tabs, public store and trust pages, transactional email with a safe log fallback, Alembic migrations, fail-closed production config, structured logs, readiness checks, and a single-host production compose file. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Final verified evidence: **106 backend tests**, **136 MCP tests**, frontend production build, **production Playwright e2e PASSED 236/236 with 43 screenshots**, and **live MCP smoke PASSED 19/19**. Security review v2 final verdict is **PASS** (all findings resolved); code review v2 is accepted with follow-ups and no blockers (R1-R4 fixed with 106 tests). Live Stripe and SMTP delivery require operator credentials and were not exercised in this workspace. Remaining accepted limitations are tracked in [Known issues](ai_support_docs/07-memory/known-issues.md).
+> **Production status (verified 2026-12-27 UTC, final W-10 evidence):** the app includes real deposit payments through Stripe Checkout, rotating refresh sessions, pickup-code verification, retailer catalogue management, admin management tabs, a platform-administrator settings panel with encrypted write-only provider secrets and audit history, public store and trust pages, transactional email with a safe log fallback, Alembic migrations (`0001_initial_schema`, `0002_platform_settings`), fail-closed production config, structured logs, readiness checks, and a single-host production compose file. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Final verified evidence: **112 backend tests**, **136 MCP tests**, passing frontend production build, **live MCP smoke PASSED 19/19**, and production Playwright e2e **PASSED 290/290 with 45 screenshots** (generated 2026-12-27T02:21:47.344Z, Chrome 159, 143.2 s, 0 unexpected console/page errors). Security review v2 final verdict is **PASS** and code review v2 is accepted with follow-ups; platform settings security review v3 final verdict is **PASS** (all 3 LOW findings addressed) and code review v3 is **accept with follow-ups** (SF1-SF4 fixed). Step-up re-authentication is an accepted follow-up ([KI-049](ai_support_docs/07-memory/known-issues.md)). Live Stripe and SMTP delivery require operator credentials and were not exercised in this workspace. Remaining accepted limitations are tracked in [Known issues](ai_support_docs/07-memory/known-issues.md).
 
 > **Demo data is local only.** Sample accounts, stores, lots, prices, and the public demo password exist only when `SEED_DEMO_DATA=true` in development. Production and staging reject demo seeding. Never reuse the demo password, local database password, or placeholder JWT secret in a real deployment.
 
@@ -36,7 +36,11 @@ Built with a **React + Vite + TypeScript** frontend, a **Python + FastAPI** API,
 | --- | --- |
 | ![Customer account](docs/screenshots/customer-account.png) | ![Forgot password](docs/screenshots/forgot-password.png) |
 
-The captures above come from the final production walkthrough. The site refresh includes 35 curated desktop and mobile screenshots in [`docs/screenshots`](docs/screenshots); the full 43-file set and reports are in [`ai_support_docs/09-artifacts/walkthrough`](ai_support_docs/09-artifacts/walkthrough).
+| Admin - platform settings | Mobile - platform settings |
+| --- | --- |
+| ![Admin platform settings](docs/screenshots/platform-settings.png) | ![Mobile platform settings](docs/screenshots/mobile-platform-settings.png) |
+
+The captures above come from the final production walkthrough. The site refresh includes 37 curated desktop and mobile screenshots in [`docs/screenshots`](docs/screenshots); the full 45-file set and reports are in [`ai_support_docs/09-artifacts/walkthrough`](ai_support_docs/09-artifacts/walkthrough).
 
 ## What is included
 
@@ -58,22 +62,24 @@ The captures above come from the final production walkthrough. The site refresh 
   - Stock edits and sold out never drop on hand below held boxes. Deactivation is blocked while active holds exist.
   - Retailer API responses omit pickup codes and QR data.
 - **Admin workspace**
-  - Tabs for Overview, Stores, Accounts, and Ledger.
+  - Tabs for Overview, Stores, Accounts, Ledger, plus a **Platform settings** tab visible only to platform administrators (`is_platform_admin=true`).
   - Metrics for reservations, active holds, completed sales, commission earned, and pending commission.
   - Ledger filters by status, payment status, and store, plus CSV export and deposit refunds.
-  - Create and edit stores (including hours, description, and active state) and create or update retailer and admin accounts.
-  - Self-deactivation and self-demotion are rejected, the last active admin is protected, and password, role, or active-state changes revoke the user's refresh sessions.
+  - Create and edit stores (including hours, description, and active state) and create or update retailer and admin accounts. The Accounts tab shows a Platform admin badge and, for platform admins, a platform-administrator checkbox with self-protection; regular admins cannot modify, reset, deactivate, or demote a platform-admin account (`403 platform_admin_protected`).
+  - Platform settings controls payments provider, Stripe secret and webhook secrets (write-only), public web URL, reservation hold minutes (30-1440), SMTP host/port/username/password/from/STARTTLS, login/registration/password-reset rate limits (login 1-50 per account, 1-500 per IP, windows 60-86400 s, register/reset 1-100), and log level. Provider secrets are encrypted at rest, never returned by the API or echoed in validation errors, and never written to audit history; secrets can be cleared back to environment values. Setting a non-secret field back to its environment value clears the stored override (`cleared` audit action).
+  - Platform settings saves are lock-serialized and validated with the same fail-closed security rules (including production/staging `frontend_url` matching an allowed `CORS_ORIGINS` origin), apply immediately in-process on the single API instance, re-validate after commit, and record audit rows with key, action, actor, and time only. If any stored row fails to decrypt or parse, all overrides fall back to environment defaults, GET reports `ignored_keys`, and PATCH returns `409 platform_settings_degraded` until every ignored key is repaired or cleared. Database URL, JWT secret, environment, seed flag, CORS origins, and trusted proxy IPs remain environment-managed. Step-up re-authentication for sensitive changes is an accepted follow-up (`KI-049`).
+  - Self-deactivation, self-demotion, removing your own platform-admin flag, and removing the last active admin or last active platform admin are rejected. Password, role, or active-state changes revoke the user's refresh sessions.
 - **Payments, notifications, and operations**
   - Stripe Checkout sessions created by direct `httpx` calls to the Stripe API, with a signed webhook at `POST /api/payments/stripe/webhook` using raw-body HMAC-SHA256 verification.
   - Reservation states `pending_payment`, `reserved`, `completed`, `cancelled`, and `expired`; payment states `unpaid`, `paid`, `refund_pending`, `refunded`, `not_required`, and `failed`.
   - Email notifications through SMTP when configured, otherwise structured log entries with masked recipient and no token or password values. Events: hold created (manual), deposit paid, cancellation, pickup confirmed, password reset.
-  - Alembic baseline migration, fail-closed production config, structured JSON request logs with `X-Request-ID`, `/api/health` and `/api/ready`, and a one-time bootstrap admin script.
+  - Alembic migrations `0001_initial_schema` and `0002_platform_settings` (platform admin flag, settings store, audit table; active existing admins are promoted, inactive admins are not), fail-closed production config, structured JSON request logs with `X-Request-ID`, `/api/health` and `/api/ready`, and a one-time bootstrap admin script that creates a platform administrator.
 - **Swagger UI**
   - Interactive docs at `/docs` (ReDoc at `/redoc`) in development and test, with an **Authorize** button and usable protected endpoints. All API docs are disabled when `ENVIRONMENT` is `production` or `staging`.
 - **MCP server**
-  - Secure stdio MCP server that wraps the authenticated REST API with role-aware tools. Read-only by default; write tools are opt-in.
+  - Secure stdio MCP server that wraps the authenticated REST API with role-aware tools. Read-only by default; write tools are opt-in. Platform settings endpoints are admin UI/API only and are not exposed as MCP tools.
 - **Testing, CI, and deployment**
-  - Backend pytest suite (106 tests), MCP pytest suite (136 tests), frontend production build, Playwright walkthrough (236 checks), live MCP smoke (19/19), GitHub Actions CI with PostgreSQL 17, and a production Compose runbook with healthchecks and log rotation.
+  - Backend pytest suite (112 tests), MCP pytest suite (136 tests), frontend production build, Playwright walkthrough (290/290 checks, 45 screenshots), live MCP smoke (19/19), GitHub Actions CI with PostgreSQL 17, and a production Compose runbook with healthchecks and log rotation.
 
 ## Demo accounts
 
@@ -83,7 +89,7 @@ All demo accounts use the demo-only seed password **`FloorFinder!Demo2026`** unl
 | --- | --- | --- |
 | Customer | `shopper@floorfinder.demo` | Public pages, reserve/view/pay/cancel own reservations, My reservations, account profile |
 | Retailer | `retailer@floorfinder.demo` | Assigned store only: Westside Floors - Mississauga; pickups, catalogue, store profile |
-| Admin | `admin@floorfinder.demo` | All stores, accounts, ledger, refunds, metrics, demo reset (demo mode only) |
+| Admin | `admin@floorfinder.demo` | All stores, accounts, ledger, refunds, metrics, platform settings (demo admin is a platform admin), demo reset (demo mode only) |
 
 In demo mode, the sign-in page fills a demo email for you. Self-registration on the login or register page creates a new **customer** account. The demo role switcher, demo guide, and demo reset appear only when the frontend is built or served with `VITE_DEMO_MODE=true`.
 
@@ -160,10 +166,10 @@ Read the full runbook in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). In short, o
 
 1. Copy `.env.production.example` to `.env.production`, set permissions to `600`, and replace every `CHANGE_ME` placeholder. Production requires `ENVIRONMENT=production`, `SEED_DEMO_DATA=false`, `PAYMENTS_PROVIDER=stripe`, Stripe keys and webhook secret, an HTTPS `FRONTEND_URL`, explicit non-wildcard `CORS_ORIGINS`, and a strong `JWT_SECRET_KEY`.
 2. Start `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`. PostgreSQL and the API stay on the internal Compose network; only the web container publishes `WEB_PORT` (default `8080`) for the TLS proxy.
-3. Create the first admin with `docker compose run --rm api python -m scripts.bootstrap_admin` using one-time `BOOTSTRAP_ADMIN_*` values passed inline.
+3. Create the first admin with `docker compose run --rm api python -m scripts.bootstrap_admin` using one-time `BOOTSTRAP_ADMIN_*` values passed inline. The bootstrap account is a platform administrator.
 4. Register the Stripe webhook at `https://<your-domain>/api/payments/stripe/webhook` for `checkout.session.completed` and `checkout.session.expired`.
-5. Configure SMTP if you want real email delivery; otherwise notifications are logged without secrets.
-6. Verify `/api/health` and `/api/ready`, then create stores and retailer accounts from the admin screens.
+5. Configure SMTP if you want real email delivery; otherwise notifications are logged without secrets. Platform administrators can also review or override editable runtime settings in Admin > Platform settings; environment variables remain the source of defaults and manage database URL, JWT secret, environment, seed flag, CORS origins, and trusted proxy IPs.
+6. Verify `/api/health` and `/api/ready`, then create stores and retailer accounts from the admin screens. Active existing admins become platform admins when migration `0002_platform_settings` runs (inactive admin rows are not promoted); regular admin accounts created later default to non-platform and only platform admins can grant the flag.
 
 ## Demo walkthrough
 
@@ -178,11 +184,11 @@ The sample order is **Natural Oak** at **Westside Floors - Mississauga**:
 2. **Shopper - Compare offers (public):** Three lots cover 22 boxes. Open **Natural Oak**, the lowest whole-box total at **$2,200**. Reserving asks a guest to sign in. Public **Stores** and store pages are reachable from the header.
 3. **Shopper - Sign in and reserve:** Sign in with `shopper@floorfinder.demo` and the demo password, then tap **Reserve 22 boxes for $110**. The pickup pass shows reference **FF-10245**, a random 8-character **pickup code**, and a QR code whose payload is `floorfinder-pickup:FF-10245:<pickup_code>`. In local manual-payment mode the reservation is **Reserved** with **deposit due in store** and the pickup code is available immediately. In Stripe mode the reservation starts **Pending payment** with an unpaid hold, redirects to Stripe Checkout, and the pickup code unlocks after the signed webhook confirms payment.
 4. **Retailer - Pickups and stock:** Sign in with `retailer@floorfinder.demo`. On the **Pickups** tab enter the customer's 8-character pickup code and confirm the pickup. The sale completes, stock moves from **30 on hand / 22 held / 8 available** to **8 / 0 / 8**, and the commission is recorded once. Repeating the confirmation is idempotent. On the **Catalogue** tab you can add, edit, deactivate, or CSV-import lots; stock edits below the held boxes and deactivation with active holds are rejected. **Store profile** shows the public store page.
-5. **Admin - Ledger and management:** Sign in with `admin@floorfinder.demo`. **Overview** shows metrics; **Ledger** shows FF-10245 as **Completed** with a **$2,200** sale and **$110** commission earned once, supports filters and CSV export, and can refund a paid reservation. **Stores** and **Accounts** tabs create and edit stores and retailer or admin accounts.
+5. **Admin - Ledger and management:** Sign in with `admin@floorfinder.demo`. **Overview** shows metrics; **Ledger** shows FF-10245 as **Completed** with a **$2,200** sale and **$110** commission earned once, supports filters and CSV export, and can refund a paid reservation. **Stores** and **Accounts** tabs create and edit stores and retailer or admin accounts. The demo admin is a platform administrator, so the **Platform settings** tab is also visible for the audited runtime controls.
 6. **Account and reservation history:** As the customer, open **My reservations** to filter All / Active / Past, retry a pending payment, view the pickup code, or cancel. In Stripe mode cancelling a paid hold refunds the deposit and shows `refunded` or `refund_pending`.
 7. **Reset (demo mode only):** As Admin, open **Demo guide** and use **Reset demo**. Reset restores the seeded lot stock, clears reservations, resets the next reference to `FF-10245`, and signs you out. Production and staging do not register this route.
 
-A page-by-page, function-by-function production-flow guide is in [`ai_support_docs/09-artifacts/walkthrough/walkthrough-guide.md`](ai_support_docs/09-artifacts/walkthrough/walkthrough-guide.md) and [`walkthrough-guide-admin-and-api.md`](ai_support_docs/09-artifacts/walkthrough/walkthrough-guide-admin-and-api.md). The production-flow browser report at [`e2e-report.md`](ai_support_docs/09-artifacts/walkthrough/e2e-report.md) recorded **PASSED 236/236** checks with 43 screenshots, and live MCP smoke in [`mcp-integration-report.md`](ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md) recorded **PASSED 19/19**.
+A page-by-page, function-by-function production-flow guide is in [`ai_support_docs/09-artifacts/walkthrough/walkthrough-guide.md`](ai_support_docs/09-artifacts/walkthrough/walkthrough-guide.md) and [`walkthrough-guide-admin-and-api.md`](ai_support_docs/09-artifacts/walkthrough/walkthrough-guide-admin-and-api.md). The production-flow browser report at [`e2e-report.md`](ai_support_docs/09-artifacts/walkthrough/e2e-report.md) recorded **PASSED 290/290** checks with 45 screenshots and 0 unexpected console/page errors, and live MCP smoke in [`mcp-integration-report.md`](ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md) recorded **PASSED 19/19**.
 
 ## Security and authentication
 
@@ -209,11 +215,12 @@ A page-by-page, function-by-function production-flow guide is in [`ai_support_do
 | View store inventory, stock edits, sold out | No | No | Assigned store only | No |
 | Add, edit, deactivate, CSV-import lots | No | No | Assigned store only | No |
 | Confirm pickup or sale | No | No | Assigned store only, matching pickup code, paid or in-store deposit | No |
-| Stores and accounts management | No | No | No | Yes |
+| Stores and accounts management | No | No | No | Yes; granting or changing platform-admin access requires a platform admin |
 | Admin overview, ledger, CSV export, refund | No | No | No | Yes |
+| Platform settings view/update (`GET/PATCH /api/admin/platform-settings`) | No | No | No | Only admin accounts with `is_platform_admin=true`; regular admins receive 403 |
 | Demo reset | No | No | No | Yes (only when `SEED_DEMO_DATA=true`) |
 
-Ownership, store scope, payment state, and pickup-code checks happen on the server. Hiding a button in the browser is never treated as authorization. Full rules: [`ai_support_docs/05-architecture/authentication-authorization.md`](ai_support_docs/05-architecture/authentication-authorization.md).
+Ownership, store scope, payment state, platform-admin, and pickup-code checks happen on the server. Hiding a button in the browser is never treated as authorization. Full rules: [`ai_support_docs/05-architecture/authentication-authorization.md`](ai_support_docs/05-architecture/authentication-authorization.md).
 
 ### Payments and pickup codes
 
@@ -235,6 +242,7 @@ Ownership, store scope, payment state, and pickup-code checks happen on the serv
 - Frontend production builds default `VITE_DEMO_MODE=false`, so the demo role switcher, demo guide, and demo copy are omitted. Vite development uses `frontend/.env.development` (`true`) and the local Compose build passes `VITE_DEMO_MODE=true`; the production Compose build passes `false`.
 - Notifications use SMTP with STARTTLS when `SMTP_HOST` is set, verifying the relay certificate with `ssl.create_default_context()` and refusing SMTP login without STARTTLS; otherwise they write structured JSON logs with masked recipient, event, subject, and sensitive flag. Pickup codes appear in customer emails only and are never logged by the notification fallback. Stripe keys, SMTP passwords, and reset tokens are never logged.
 - Admin ledger CSV export neutralizes spreadsheet formula cells (`=`, `+`, `-`, `@`, tab, CR). The MCP server uses the same bearer token and API RBAC; it never connects to the database directly and does not log tokens or pickup codes.
+- Platform settings (`GET/PATCH /api/admin/platform-settings`) require `role=admin` plus `is_platform_admin=true` through `require_platform_admin`; regular admins receive 403. Provider secrets are write-only, encrypted at rest with a Fernet key derived from `JWT_SECRET_KEY` using domain-separated SHA-256, and never returned by the API, echoed in validation errors (global validation errors strip `input`), or stored in audit rows. GET returns effective non-secret values, `configured`/`overridden` secret status, applied `overridden_keys`, `ignored_keys`, and the last 50 audit entries (key, action, actor email, time). PATCH uses `extra="forbid"`, validates the candidate configuration with `validate_security_settings` (production/staging `frontend_url` updates must match an allowed `CORS_ORIGINS` origin), rejects conflicting update/clear requests (`422 conflicting_update`), writes one audit row per changed key, applies runtime overrides immediately in the API process under a settings-cache lock, and re-validates after commit. Setting a non-secret field to its environment default clears the stored override. Clearing a secret removes the stored override so the environment value applies again. If any stored row fails to decrypt or parse (for example after rotating `JWT_SECRET_KEY`), all stored overrides fall back to environment defaults, `ignored_keys` lists the failing keys, the UI warns, and PATCH returns `409 platform_settings_degraded` until every ignored key is repaired or cleared.
 
 ### Production hardening
 
@@ -242,10 +250,10 @@ Before a real deployment:
 
 - Follow [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): HTTPS reverse proxy on the same host, `.env.production` with permissions `600`, a secret manager where available, `ENVIRONMENT=production`, `SEED_DEMO_DATA=false`, `PAYMENTS_PROVIDER=stripe`, strong `JWT_SECRET_KEY`, real Stripe keys and webhook secret (placeholders are rejected), `SMTP_STARTTLS=true` when SMTP is configured, `COOKIE_SECURE=true`, and `FRONTEND_URL` / `CORS_ORIGINS` set to the HTTPS origin.
 - Run `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`. PostgreSQL and the API are internal to Compose; the web container publishes `127.0.0.1:${WEB_PORT:-8080}:80` on loopback only for the TLS proxy. The API runs `alembic upgrade head` before starting.
-- Create the first admin once with `python -m scripts.bootstrap_admin` and pass `BOOTSTRAP_ADMIN_*` inline; do not keep the bootstrap password in `.env.production`. Create stores and retailer accounts from the admin screens.
+- Create the first admin once with `python -m scripts.bootstrap_admin` and pass `BOOTSTRAP_ADMIN_*` inline; do not keep the bootstrap password in `.env.production`. The bootstrap account and any existing admin upgraded by migration `0002_platform_settings` are platform administrators. Create stores and retailer accounts from the admin screens; regular admins do not get platform settings access unless a platform admin grants it. Manage editable runtime configuration from Admin > Platform settings; database URL, JWT secret, environment, seed flag, CORS origins, and trusted proxy IPs remain `.env.production` settings. Runtime overrides apply immediately in-process on one API instance; restart or roll out other instances if you scale out.
 - Register the Stripe webhook endpoint for `checkout.session.completed` and `checkout.session.expired`, test one reservation end to end in Stripe test mode, and monitor webhook deliveries.
 - Configure SMTP for transactional email and configure the TLS proxy to set HSTS and use query-free access logs. Backups and restore are documented in the runbook; schedule `pg_dump` off-host and test restores.
-- Known production limitations: in-memory rate limiting is per API process (run one API instance or move to Redis); unpaid hold expiry is evaluated lazily on request paths, not by a background scheduler; Stripe calls run inside database transactions and SMTP delivery runs synchronously with 10-second timeouts; cancelling a `pending_payment` reservation does not expire its Stripe Checkout Session upstream, though a later payment is recorded and refundable; access tokens stay valid until their short expiry after logout or reset; there is no audit log or object-storage upload; registration returns `409` for an existing email; the deploy topology is single-host with the web container running a root Nginx master and HSTS at the edge. Tracked in [`ai_support_docs/07-memory/known-issues.md`](ai_support_docs/07-memory/known-issues.md).
+- Known production limitations: in-memory rate limiting is per API process (run one API instance or move to Redis); unpaid hold expiry is evaluated lazily on request paths, not by a background scheduler; Stripe calls run inside database transactions and SMTP delivery runs synchronously with 10-second timeouts; cancelling a `pending_payment` reservation does not expire its Stripe Checkout Session upstream, though a later payment is recorded and refundable; access tokens stay valid until their short expiry after logout or reset; platform setting overrides are stored in PostgreSQL but loaded into process memory and apply immediately only on the single API instance (multi-instance needs restart/rollout or a future shared reload), any stored row that fails to decrypt/parse causes whole-set environment fallback with `ignored_keys` and a degraded state until repaired/cleared, platform settings are not cleared by demo reset, audit history covers platform settings only (last 50 returned; UI shows recent 20) rather than a general admin audit log, and step-up re-authentication for sensitive changes is not implemented (KI-049); there is no object-storage upload; registration returns `409` for an existing email; the deploy topology is single-host with the web container running a root Nginx master and HSTS at the edge. Tracked in [`ai_support_docs/07-memory/known-issues.md`](ai_support_docs/07-memory/known-issues.md).
 
 ## Swagger UI
 
@@ -295,9 +303,9 @@ $env:DATABASE_URL = $env:TEST_DATABASE_URL
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-**Verified:** 106 tests pass against PostgreSQL 17 and are safe to rerun against the same test database. The suite covers pricing and box math, search, reservation references, payments (manual provider, mocked Stripe checkout and refunds, webhook signature and paid status/amount/currency validation, late payments after cancel or expiry, superseded session expiry, stock recheck), pickup codes and store-scoped confirmation, cancellation and refund states, commission idempotency, retailer catalogue CRUD and CSV import, admin store and account management, ledger filters and formula-safe CSV export, password reset and refresh-token rotation with reuse detection, password reset rate limits, profile updates, notifications with the log fallback and SMTP transport, health/readiness, request IDs and structured logs, bootstrap admin, config fail-closed validation (including placeholder Stripe secrets and SMTP STARTTLS), migration upgrade/downgrade, rate limiting under concurrency, proxy IP resolution, RBAC, ownership, store scoping, and security headers.
+**Verified:** 112 tests pass against PostgreSQL 17 and are safe to rerun against the same test database. The suite covers pricing and box math, search, reservation references, payments (manual provider, mocked Stripe checkout and refunds, webhook signature and paid status/amount/currency validation, late payments after cancel or expiry, superseded session expiry, stock recheck), pickup codes and store-scoped confirmation, cancellation and refund states, commission idempotency, retailer catalogue CRUD and CSV import, admin store and account management, platform administrator settings (RBAC, write-only encrypted secrets, clear overrides, clear-on-env, validation, reload, audit, self/last-platform-admin guards, corrupt-row fallback/degraded `ignored_keys`, `platform_settings_degraded`, `conflicting_update`, production CORS-origin rule, lock/post-commit validation, validation-error input stripping, self/last-platform-admin and `platform_admin_protected` guards), ledger filters and formula-safe CSV export, password reset and refresh-token rotation with reuse detection, password reset rate limits, profile updates, notifications with the log fallback and SMTP transport, health/readiness, request IDs and structured logs, bootstrap admin, config fail-closed validation (including placeholder Stripe secrets and SMTP STARTTLS), migration upgrade/downgrade (including `0002_platform_settings` active-admin backfill), rate limiting under concurrency, proxy IP resolution, RBAC, ownership, store scoping, and security headers.
 
-Local dummy database verification (2026-12-26): `floorfinder_dummy` was reset, migrated with the Alembic baseline, and reseeded with 6 locations, 12 lots, 3 demo users, and 0 reservations.
+Local dummy database verification (2026-12-27, final W-10): `floorfinder_dummy` was reset clean and migrated through `0002_platform_settings`, with 6 locations, 12 lots, 3 demo users, 0 reservations, 0 `platform_settings` rows, 0 `platform_setting_audit` rows, and the demo admin flagged as platform admin.
 
 ### Frontend build
 
@@ -329,7 +337,7 @@ npm run walkthrough
 
 The script launches the API and Vite (when their ports are free), launches system Chrome via `playwright-core`, walks the app page by page and function by function, covers Swagger OAuth2, repeats key flows at mobile width, and writes reports and screenshots to `ai_support_docs/09-artifacts/walkthrough/`.
 
-**Status:** production Playwright e2e **PASSED 236/236** checks with 43 screenshots in [`e2e-report.md`](ai_support_docs/09-artifacts/walkthrough/e2e-report.md), covering the production UI (`VITE_DEMO_MODE=false`) and demo mode (`VITE_DEMO_MODE=true`), desktop and mobile, payments, pickup codes, catalogue/CSV, admin tabs, account pages, and zero unexpected console errors. Live MCP smoke **PASSED 19/19** in [`mcp-integration-report.md`](ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md). The prior phase recorded 64/64 checks in [`overseer-evaluation.md`](ai_support_docs/09-artifacts/reviews/overseer-evaluation.md) and the archived phase record; those do not cover production flows.
+**Status:** production Playwright e2e **PASSED 290/290** checks with 0 unexpected console/page errors and 45 screenshots in [`e2e-report.md`](ai_support_docs/09-artifacts/walkthrough/e2e-report.md) (generated 2026-12-27T02:21:47.344Z, Chrome 159, duration 143.2 s), covering the production UI (`VITE_DEMO_MODE=false`) and demo mode (`VITE_DEMO_MODE=true`), desktop and mobile, payments, pickup codes, catalogue/CSV, admin tabs, platform settings panel/RBAC/degraded-safe UI, account pages, and zero unexpected console errors. Live MCP smoke **PASSED 19/19** in [`mcp-integration-report.md`](ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md). The prior phase recorded 64/64 checks in [`overseer-evaluation.md`](ai_support_docs/09-artifacts/reviews/overseer-evaluation.md) and the archived phase record; those do not cover production flows.
 
 ### Continuous integration
 
@@ -364,32 +372,34 @@ backend/
     main.py            FastAPI app, lifespan, CORS, security headers, request IDs, logging, health/ready
     config.py          settings and fail-closed validation
     database.py        engine, session, metadata, local init_db helper
-    models.py          StoreLocation, FlooringLot, User, Reservation, RefreshToken, PasswordResetToken, DemoSequence
+    models.py          StoreLocation, FlooringLot, User, Reservation, RefreshToken, PasswordResetToken, DemoSequence, PlatformSetting, PlatformSettingAudit
     schemas.py         Pydantic request/response models and validators
     security.py        Argon2 hashing, JWT creation/decoding
-    auth_deps.py       OAuth2 bearer scheme, current user, role guards
-    auth_service.py    refresh token rotation, password reset, profile, bootstrap admin
+    auth_deps.py       OAuth2 bearer scheme, current user, role guards, require_platform_admin
+    auth_service.py    refresh token rotation, password reset, profile, bootstrap admin (platform admin)
     services.py        quote math, search, reservations, payments lifecycle, pickup confirmation, admin metrics, seed, reset
     payments.py        manual and Stripe providers (httpx), webhook signature verification
     notifications.py   SMTP delivery and structured log fallback
     catalogue_service.py  retailer lot CRUD and CSV import
-    admin_service.py   admin store and account management
+    admin_service.py   admin store and account management, platform-admin guards
+    platform_settings_service.py  encrypted runtime overrides, validation, audit history
     logging_config.py  JSON log formatter
     rate_limit.py      sliding-window login/register limiter (in-memory)
     seed_data.py       sample stores, lots, prices, stock, demo account definitions
     routers/           auth, customer, retailer, admin, payments, demo
   alembic/
     versions/0001_initial_schema.py   baseline schema
+    versions/0002_platform_settings.py  platform-admin flag, settings, audit table
   scripts/
     setup_database.py  create local DB if missing, create schema, seed, print counts
-    bootstrap_admin.py one-time production admin creation from BOOTSTRAP_ADMIN_*
-  tests/               106 pytest tests
+    bootstrap_admin.py one-time production admin creation from BOOTSTRAP_ADMIN_* (platform admin)
+  tests/               112 pytest tests
   Dockerfile           multi-stage, non-root, runs alembic upgrade head then uvicorn
 frontend/
   src/
     pages/             Search, Offers, OfferDetail, Reservation, Account, Login, ForgotPassword, ResetPassword,
                        Stores, Store, HowItWorks, ForStores, Faq, Contact, LegalPages, Retailer, Admin
-    components/        AppShell, RequireRole, DemoGuide, Modal, Toast, StatusBadge, Logo, AsyncState, PasswordChecklist
+    components/        AppShell, RequireRole, DemoGuide, Modal, Toast, StatusBadge, Logo, AsyncState, PasswordChecklist, PlatformSettingsPanel
     lib/               api client (memory token, single-flight refresh), auth context, config (demo mode), formatting, search, clipboard, outlet
     styles.css         responsive design system
   .env.development     VITE_DEMO_MODE=true for Vite development
@@ -468,7 +478,8 @@ docker-compose.prod.yml  single-host production: internal db/api, web on 127.0.0
 | `GET`, `POST` | `/api/admin/stores` | List and create stores |
 | `PATCH` | `/api/admin/stores/{store_id}` | Update store profile and active state |
 | `GET`, `POST` | `/api/admin/users` | List and create retailer or admin accounts |
-| `PATCH` | `/api/admin/users/{user_id}` | Update account, role, store, active state, or password |
+| `PATCH` | `/api/admin/users/{user_id}` | Update account, role, store, active state, password, or platform-admin flag (flag changes require a platform admin) |
+| `GET`, `PATCH` | `/api/admin/platform-settings` | Platform admins only: view/update runtime settings, write-only secrets, audit history |
 | `GET` | `/api/admin/reservations` | Ledger with status, payment status, and store filters |
 | `GET` | `/api/admin/reservations/export` | Filtered ledger CSV download |
 | `POST` | `/api/admin/reservations/{reference}/refund` | Refund a paid or `refund_pending` reservation and cancel it |
@@ -500,20 +511,20 @@ This repository uses the Interpretable Context Methodology. Future agents should
 - **Task board and review log:** [`ai_support_docs/08-tasks/`](ai_support_docs/08-tasks)
 - **Production readiness review:** [`ai_support_docs/09-artifacts/reviews/production-readiness-review.md`](ai_support_docs/09-artifacts/reviews/production-readiness-review.md)
 - **Artifacts:** [`ai_support_docs/09-artifacts/README.md`](ai_support_docs/09-artifacts/README.md)
-- **Decision records:** [`ai_support_docs/05-architecture/decisions/CONTEXT.md`](ai_support_docs/05-architecture/decisions/CONTEXT.md), including [ADR-0006](ai_support_docs/05-architecture/decisions/ADR-0006-production-hardening.md)
+- **Decision records:** [`ai_support_docs/05-architecture/decisions/CONTEXT.md`](ai_support_docs/05-architecture/decisions/CONTEXT.md), including [ADR-0006](ai_support_docs/05-architecture/decisions/ADR-0006-production-hardening.md) and [ADR-0007](ai_support_docs/05-architecture/decisions/ADR-0007-platform-settings.md)
 
 ## Limitations and known gaps
 
-- **Review status and fixes:** production security review v2 closed with final verdict **PASS** (all six findings resolved: 3 medium, 3 low; 0 critical/high). Code review v2 is accepted with follow-ups and no blockers (original verdict revise: 2 blockers, 12 should-fix, nits; R1-R4 fixed by the Overseer with 106 backend tests). Fixed items include SMTP certificate verification and STARTTLS requirement, Stripe placeholder rejection, CSV formula neutralization, `/api/ready` detail hiding, password reset rate limits, webhook paid status/amount/currency and session checks, late-payment refund paths, stock recheck on expired-hold recovery, 60-second Stripe expiry buffer, loopback web port, image CSP, query-free web access logs, checkout return handling, and modernized demo guide copy. Full detail is in [`ai_support_docs/07-memory/known-issues.md`](ai_support_docs/07-memory/known-issues.md), [`security-review-v2.md`](ai_support_docs/09-artifacts/reviews/security-review-v2.md), and [`code-review-v2.md`](ai_support_docs/09-artifacts/reviews/code-review-v2.md).
-- **Payments:** Stripe Checkout, webhook verification, and refunds are implemented and tested with mocked Stripe responses; live Stripe test-mode and production runs require operator keys and are not verified in this workspace. Local and test runs use the manual provider. Cancelling a `pending_payment` reservation does not expire the Checkout Session upstream, although a later payment is recorded as `paid` on the cancelled reservation and remains refundable. Completed webhook events do not check `livemode` or session id match (signed secret plus paid status, exact deposit cents, and CAD currency are validated).
+- **Review status and fixes:** production baseline security review v2 closed with final verdict **PASS** (all six findings resolved: 3 medium, 3 low; 0 critical/high); code review v2 is accepted with follow-ups and no blockers (R1-R4 fixed). Platform settings security review v3 final verdict is **PASS** (all 3 LOW findings addressed: lock/post-commit validation, 422 input stripping, tightened bounds + production CORS-origin rule); code review v3 is **accept with follow-ups** (0 blockers; SF1-SF4 fixed: whole-set fallback/degraded `ignored_keys`, lock-protected settings cache, input normalization/clear-on-env/degraded UI, contract/runbook/ADR sync). Step-up re-authentication for sensitive platform setting changes remains an accepted follow-up ([KI-049](ai_support_docs/07-memory/known-issues.md)). Full detail is in [`known-issues.md`](ai_support_docs/07-memory/known-issues.md), [`security-review-v3-platform-settings.md`](ai_support_docs/09-artifacts/reviews/security-review-v3-platform-settings.md), [`code-review-v3-platform-settings.md`](ai_support_docs/09-artifacts/reviews/code-review-v3-platform-settings.md), and [`platform-settings-remediation.md`](ai_support_docs/09-artifacts/reviews/platform-settings-remediation.md).
+- **Payments:** Stripe Checkout, webhook verification, and refunds are implemented and tested with mocked Stripe responses; live Stripe test-mode and production runs require operator keys and are not verified in this workspace. Local and test runs use the manual provider. Platform admins can update Stripe and SMTP credentials in the settings panel (write-only, encrypted at rest) or keep them in environment variables; if any stored row fails to decrypt/parse (including after rotating `JWT_SECRET_KEY`), all overrides fall back to environment defaults with `ignored_keys` and the panel degraded warning until repaired/cleared. Cancelling a `pending_payment` reservation does not expire the Checkout Session upstream, although a later payment is recorded as `paid` on the cancelled reservation and remains refundable. Completed webhook events do not check `livemode` or session id match (signed secret plus paid status, exact deposit cents, and CAD currency are validated).
 - **Email:** SMTP delivery requires operator credentials and a certificate-validating relay on STARTTLS; without SMTP, notifications go to structured logs (masked recipient, no body, tokens, or passwords) and local forgot-password links appear only in logs. SMTP delivery is synchronous with a 10-second timeout.
 - **Expiry:** unpaid hold expiry runs lazily on reservation, store, inventory, and admin request paths. There is no background scheduler or reminder job yet.
 - **Rate limiting:** in-memory and per API process; restarts reset counters and multi-instance deployments need a shared store such as Redis. Login, registration, forgot-password, and reset-password are limited; refresh and pickup confirmation are not separately limited.
 - **Session lifetime:** logout, password reset, and account changes revoke refresh sessions, but an already-issued access token remains valid until its short expiry (15 minutes default). Protected requests re-read the user row, so deactivation and role changes apply immediately.
 - **Operations:** Stripe checkout/refund calls and SMTP delivery run synchronously inside row-locked transactions or request handlers with 10-second timeouts, so a slow provider or relay can hold locks or delay webhook replies. The web Nginx image runs a root master with no Compose healthcheck; HSTS is expected at the edge proxy; `TRUSTED_PROXY_IPS` trusts the Docker bridge range by default.
-- **Storage and audit:** store and lot photos are URLs; there is no object-storage upload or admin audit log. The Nginx CSP allows `img-src 'self' data: https:`.
+- **Storage and audit:** store and lot photos are URLs; there is no object-storage upload. Platform setting changes are audited (`platform_setting_audit`, key/action/actor/time only, last 50 returned and recent 20 shown in the UI), but there is no general admin/retailer audit log. The Nginx CSP allows `img-src 'self' data: https:`.
 - **Deployment:** the production topology is single-host Compose with no high availability or automatic failover; backups are documented but not scheduled. API docs, `/api/ready` runtime details, and demo reset are disabled in production and staging. The web port binds to loopback for the TLS proxy.
-- **Review and test status:** final verified evidence is recorded: production Playwright e2e PASSED 236/236 checks with 43 screenshots, backend tests 106 passed, MCP tests 136 passed, and live MCP smoke PASSED 19/19. See [`e2e-report.md`](ai_support_docs/09-artifacts/walkthrough/e2e-report.md) and [`mcp-integration-report.md`](ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md).
+- **Review and test status:** backend tests 112 passed, MCP tests 136 passed, frontend production build passes, live MCP smoke PASSED 19/19, and production Playwright e2e PASSED 290/290 checks with 45 screenshots (generated 2026-12-27T02:21:47.344Z, Chrome 159, 143.2 s, 0 unexpected console/page errors), including platform settings desktop and mobile coverage. The local dummy database was reset clean through migration `0002_platform_settings` (6 locations, 12 lots, 3 demo users, 0 reservations, 0 platform settings rows, 0 audit rows). See [`e2e-report.md`](ai_support_docs/09-artifacts/walkthrough/e2e-report.md) and [`mcp-integration-report.md`](ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md).
 - **Discovery:** `docs/robots.txt` and `docs/sitemap.xml` are included for the GitHub Pages canonical URL `https://raymikc.github.io/floor-finder/`; update the sitemap when the final production domain is chosen. The GitHub Pages site and curated production screenshots are refreshed.
 - **Database:** PostgreSQL only. SQLite is not supported because the code relies on PostgreSQL types, constraints, and row locks.
 - **Registration:** returns `409` for an existing email, which confirms account existence. Switch to a non-enumerating verification flow before launch if that matters.

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-27T01:39:56.815Z",
-  "startedAt": "2026-12-27T01:37:56.756Z",
-  "durationMs": 120057,
+  "generatedAt": "2026-12-27T02:21:47.344Z",
+  "startedAt": "2026-12-27T02:19:24.179Z",
+  "durationMs": 143164,
   "status": "passed",
   "error": null,
   "command": "cd e2e; npm run walkthrough",
@@ -24,8 +24,8 @@
     "environment": "development"
   },
   "totals": {
-    "checks": 236,
-    "passed": 236,
+    "checks": 290,
+    "passed": 290,
     "failed": 0
   },
   "checks": [
@@ -675,7 +675,7 @@
       "step": "Admin - Ledger and CSV export",
       "name": "ledger row shows the completed FF-10245 sale and $110 earned commission",
       "passed": true,
-      "detail": "FF-10245 Natural Oak · 22 boxes Walkthrough Tester · walkthrough.1798335476782@floorfinder.demo Westside Floors Mississauga $2,200 $110 deposit $110 EARNED Picked up Deposit due in store Dec 26, 9:38 "
+      "detail": "FF-10245 Natural Oak · 22 boxes Walkthrough Tester · walkthrough.1798337964195@floorfinder.demo Westside Floors Mississauga $2,200 $110 deposit $110 EARNED Picked up Deposit due in store Dec 26, 10:19"
     },
     {
       "step": "Admin - Ledger and CSV export",
@@ -698,6 +698,282 @@
     {
       "step": "Admin - Ledger and CSV export",
       "name": "exported CSV contains the completed reservation, commission and customer email",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "platform administrator can read platform settings via API",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "platform settings start at the seeded defaults (30 hold minutes, 5 login attempts)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "secret states expose only configured and overridden flags",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "Stripe and SMTP secrets start unset in local development",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "platform admin sees the Platform settings tab",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "desktop /admin?tab=settings: no horizontal overflow (1440 <= 1440)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "platform settings renders payments, holds, email, limits and audit headings",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "platform settings renders every expected field",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "settings fields show the current server values",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "stripe_secret_key shows its configured state without exposing a value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "stripe_webhook_secret shows its configured state without exposing a value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings tab and fields",
+      "name": "audit history section renders its initial state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "Save platform settings enables after edits",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "saving platform settings returns 200",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "platform settings save shows the success toast",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "saved values are 45 hold minutes and 7 login attempts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "changed keys are reported as overridden",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "form shows the saved hold and login values",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "login attempts field shows the Saved in panel override tag",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "audit history records both updated keys and the acting admin",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings update and audit history",
+      "name": "API GET reflects the new 45 hold minutes and 7 login attempts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "saving the SMTP secret returns 200",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "SMTP password is reported configured and overridden",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "PATCH response never contains the secret value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "saved secret is absent from the page DOM and rendered text",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "SMTP secret input clears after saving",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "SMTP password field shows Configured in panel",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "API GET reports smtp_password configured and overridden without returning the value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "smtp_password secret state exposes only configured and overridden flags",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "audit history records smtp_password without the secret value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "SMTP password exposes Clear stored override",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "clearing the SMTP secret override returns 200",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "clearing the SMTP secret shows the cleared toast",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "clearing the SMTP secret restores the environment state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "SMTP secret field returns to its environment state with no stored override",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings write-only secrets",
+      "name": "audit history records the smtp_password clear without the secret value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings restore values",
+      "name": "restoring platform values returns 200",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings restore values",
+      "name": "hold minutes and login attempts are restored to their original values",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings restore values",
+      "name": "API GET confirms restored values and cleared SMTP secret",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings restore values",
+      "name": "audit history has update and clear entries for the validation changes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings non-platform admin restrictions",
+      "name": "test admin account is created without platform administrator access",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings non-platform admin restrictions",
+      "name": "non-platform admin receives 403 when reading platform settings",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings non-platform admin restrictions",
+      "name": "non-platform admin receives 403 when updating platform settings",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings non-platform admin restrictions",
+      "name": "blocked non-platform update did not change platform settings",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings non-platform admin restrictions",
+      "name": "non-platform admin does not see the Platform settings tab",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Platform settings non-platform admin restrictions",
+      "name": "non-platform admin visiting ?tab=settings falls back to the overview",
       "passed": true,
       "detail": ""
     },
@@ -1297,7 +1573,7 @@
     },
     {
       "step": "Mobile - Admin workspace at 390px and 360px",
-      "name": "mobile 390 /admin: 15 interactive controls meet the 44px tap-target minimum",
+      "name": "mobile 390 /admin: 16 interactive controls meet the 44px tap-target minimum",
       "passed": true,
       "detail": ""
     },
@@ -1321,7 +1597,7 @@
     },
     {
       "step": "Mobile - Admin workspace at 390px and 360px",
-      "name": "mobile 390 /admin?tab=ledger: 19 interactive controls meet the 44px tap-target minimum",
+      "name": "mobile 390 /admin?tab=ledger: 20 interactive controls meet the 44px tap-target minimum",
       "passed": true,
       "detail": ""
     },
@@ -1351,13 +1627,31 @@
     },
     {
       "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin?tab=settings: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin?tab=settings: 36 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile platform settings panel renders for the platform admin",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
       "name": "mobile 360 /admin: no horizontal overflow (360 <= 360)",
       "passed": true,
       "detail": ""
     },
     {
       "step": "Mobile - Admin workspace at 390px and 360px",
-      "name": "mobile 360 /admin: 15 interactive controls meet the 44px tap-target minimum",
+      "name": "mobile 360 /admin: 16 interactive controls meet the 44px tap-target minimum",
       "passed": true,
       "detail": ""
     },
@@ -1381,7 +1675,19 @@
     },
     {
       "step": "Mobile - Admin workspace at 390px and 360px",
-      "name": "mobile 360 /admin?tab=ledger: 19 interactive controls meet the 44px tap-target minimum",
+      "name": "mobile 360 /admin?tab=ledger: 20 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin?tab=settings: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin?tab=settings: 36 interactive controls meet the 44px tap-target minimum",
       "passed": true,
       "detail": ""
     },
@@ -1436,6 +1742,24 @@
     {
       "step": "Cleanup - Admin demo reset and clean data verification",
       "name": "walkthrough test lots exist only as inactive catalogue entries",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "platform settings values are restored to the seeded defaults and the SMTP secret override is cleared",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "platform settings audit history keeps entries for the validation changes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "non-platform validation admin account is suspended after the test",
       "passed": true,
       "detail": ""
     },
@@ -1563,6 +1887,11 @@
       "fullPage": true
     },
     {
+      "name": "desktop-27-platform-settings",
+      "file": "screenshots/desktop-27-platform-settings.png",
+      "fullPage": true
+    },
+    {
       "name": "desktop-24-forgot-password",
       "file": "screenshots/desktop-24-forgot-password.png",
       "fullPage": false
@@ -1661,13 +1990,18 @@
       "name": "mobile-390-11-admin-ledger",
       "file": "screenshots/mobile-390-11-admin-ledger.png",
       "fullPage": true
+    },
+    {
+      "name": "mobile-390-12-platform-settings",
+      "file": "screenshots/mobile-390-12-platform-settings.png",
+      "fullPage": true
     }
   ],
   "browserErrors": [],
   "expectedNetworkFailures": [
     {
       "label": "guest /api/auth/refresh: HTTP 401",
-      "count": 51
+      "count": 52
     },
     {
       "label": "wrong password login: HTTP 401",

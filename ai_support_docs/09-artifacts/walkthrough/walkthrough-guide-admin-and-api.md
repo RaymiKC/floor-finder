@@ -1,6 +1,6 @@
 # FloorFinder walkthrough guide (retailer, admin, API and mobile)
 
-Pages 1 to 6 are in [walkthrough-guide.md](walkthrough-guide.md). Evidence: [e2e-report.md](e2e-report.md) (236/236 checks) and [`screenshots/`](screenshots) (43 PNG files, 2026-12-27).
+Pages 1 to 6 are in [walkthrough-guide.md](walkthrough-guide.md). Evidence: [e2e-report.md](e2e-report.md) (290/290 checks) and [`screenshots/`](screenshots) (45 PNG files, 2026-12-27).
 
 ## Page 7 - Retailer workspace (`/retailer`)
 
@@ -27,7 +27,7 @@ Pages 1 to 6 are in [walkthrough-guide.md](walkthrough-guide.md). Evidence: [e2e
 
 ## Page 8 - Admin workspace (`/admin`)
 
-Requires the admin role. Tabs are URL-backed: Overview, Stores, Accounts, Ledger (`?tab=...`).
+Requires the admin role. Tabs are URL-backed: Overview, Stores, Accounts, Ledger, plus Platform settings (`?tab=settings`) for platform administrators only.
 
 | Area | Expected result |
 | --- | --- |
@@ -35,11 +35,27 @@ Requires the admin role. Tabs are URL-backed: Overview, Stores, Accounts, Ledger
 | After FF-10245 completes | 1 reservation (0 active, 1 picked up), $2,200 completed sales, $110 earned commission, $0 pending |
 | Overview lists | Latest reservations with badges and totals; `5%` commission model explanation |
 | Stores tab | Store cards with Active/Inactive status, address, phone, hours, active lot count; Add store; Edit store (name, city, address, phone, slug, hours, description, active); Deactivate store / Reactivate |
-| Accounts tab | All accounts with role badge and Active/Suspended status; Create account (retailer or admin, retailer needs a store); Edit account (name, email, phone, role, store, active); Reset password; self-demotion/suspension and removing the last admin are blocked |
+| Accounts tab | All accounts with role badge, Platform admin badge where set, and Active/Suspended status; Create account (retailer or admin, retailer needs a store); Edit account (name, email, phone, role, store, active, Platform administrator checkbox for admins, only changeable by platform admins); Reset password; self-demotion/suspension and removing the last admin/platform admin are blocked; regular admins cannot modify, reset, deactivate, or demote platform-admin accounts (`403 platform_admin_protected`) |
 | Ledger tab | Filters by reservation status, payment status and store; desktop table and mobile cards; row shows referral, customer, store, sale value/deposit, commission with Earned/Pending/Not earned, status/payment badges, created/picked up |
 | Ledger actions | `View` opens the reservation; `Refund` appears only when payment status is `paid` or `refund_pending` and the reservation is not completed. Manual in-store deposits (`not_required`) offer no refund action |
 | Export CSV | Downloads `floorfinder-reservations.csv` (reference, status, payment_status, commission_state, customer name/email, store, totals, commission, timestamps) respecting current filters |
 | Idempotent confirm | Repeating the retailer pickup confirmation via API returns 200 and leaves commission at $110, sales at $2,200 and completed count at 1 after reload |
+
+### Platform settings tab (`/admin?tab=settings`)
+
+Visible and usable only by platform administrators (the demo admin is seeded with `is_platform_admin=true`). Evidence: `desktop-27-platform-settings.png` and `mobile-390-12-platform-settings.png`.
+
+| Area | Expected result |
+| --- | --- |
+| Visibility | Platform admin sees the Platform settings tab and can open `/admin?tab=settings`; a regular non-platform admin visiting `/admin?tab=settings` falls back to Overview with no Platform settings tab or panel, and API GET/PATCH `/api/admin/platform-settings` return 403 `Platform administrator access is required.` |
+| Sections and fields | Payments (Payment provider select, Public web URL, Stripe secret key, Stripe webhook signing secret), Reservation holds (Hold duration minutes), Email notifications (SMTP host, port, username, SMTP password, From address, STARTTLS checkbox), Rate limits and logging (login/register/password-reset limits, windows and log level), Recent setting changes |
+| Stripe secret state | Stripe key fields show `Not set`, `Configured by environment` or `Configured in panel` from the API `configured`/`overridden` flags; the inputs stay empty password fields and the API returns only those two booleans, never a value |
+| Update flow | Hold duration 45 and Login attempts per account 7 save with `Platform settings saved. New requests use them immediately.`; inputs show 45 and 7, the login field shows the `Saved in panel` override tag, API GET reflects 45/7, and audit history lists both updated keys with `admin@floorfinder.demo` |
+| Write-only SMTP secret | Saving a synthetic SMTP password returns 200 with `configured=true` and `overridden=true`; the value never appears in the PATCH response, GET response, page DOM or rendered text, the input clears, the field shows `Configured in panel`, and history records `smtp_password` without the value |
+| Clear stored override | Clearing the SMTP override returns the field to its environment state (`Not set` locally), removes the Clear button, shows `SMTP password stored override cleared. The environment value applies again.` and adds a `cleared` audit entry without the secret |
+| Restore | Setting hold duration back to 30 and Login attempts per account back to 5 clears their stored overrides (clear-on-env) and adds `cleared` audit entries; API GET confirms environment defaults and cleared SMTP secret; audit history keeps update and clear entries |
+| Degraded fallback | If a stored row cannot be decrypted or parsed, all overrides fall back to environment defaults; GET returns applied `overridden_keys` empty and failing `ignored_keys`, the panel shows a degraded warning and ignored-secret status, and PATCH returns `409 platform_settings_degraded` until every ignored key is re-entered or cleared |
+| Validation behavior | Unknown fields are rejected (`extra="forbid"`); `frontend_url` trims whitespace/trailing slashes and rejects embedded newlines; blank secrets are treated as unset; production/staging `frontend_url` must match an allowed CORS origin; over-limit/invalid values return 422 with submitted input stripped; sensitive changes rely on the platform-admin role (step-up re-auth is accepted follow-up KI-049) |
 
 ## Demo mode and demo reset
 
@@ -79,7 +95,8 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/auth/me' -Headers $headers
 | CSV import | `POST /api/retailer/locations/{id}/lots/import` (multipart `file`) | Assigned retailer |
 | Pickup confirmation | `POST /api/retailer/pickups/confirm`, `POST /api/retailer/reservations/{ref}/confirm` with `pickup_code` | Assigned retailer |
 | Admin overview / stores | `GET /api/admin/overview`, `GET/POST /api/admin/stores`, `PATCH /api/admin/stores/{id}` | Admin |
-| Admin users | `GET/POST /api/admin/users`, `PATCH /api/admin/users/{id}` | Admin |
+| Admin users | `GET/POST /api/admin/users`, `PATCH /api/admin/users/{id}` | Admin; platform admin flag changes are platform-admin only |
+| Platform settings | `GET/PATCH /api/admin/platform-settings` | Platform administrator (`role=admin` and `is_platform_admin=true`); non-platform admins receive 403 |
 | Admin ledger | `GET /api/admin/reservations`, `GET /api/admin/reservations/export`, `POST /api/admin/reservations/{ref}/refund` | Admin |
 | Demo reset | `POST /api/demo/reset` | Admin; registered only when `SEED_DEMO_DATA=true` |
 | Health / readiness | `GET /api/health`, `GET /api/ready` | Public |
@@ -88,7 +105,8 @@ Swagger UI at `/docs` (OAuth2 password flow) is available in development and tes
 
 ## Mobile behavior (verified at 390x844 and 360x800)
 
-- Routes checked for horizontal overflow: guest `/`, `/offers`, `/offers/2`, `/stores`, `/stores/westside-mississauga`, `/how-it-works`, `/for-stores`, `/faq`, `/contact`, `/terms`, `/privacy`, `/login`, `/register`, `/forgot-password`, `/reset-password`; customer `/`, `/offers`, `/offers/2`, `/account`, `/account/reservations`, `/reservation/FF-10245`; retailer `/retailer`, `/retailer?tab=catalogue`, `/retailer?tab=store`, `/account`; admin `/admin`, `/admin?tab=stores`, `/admin?tab=accounts`, `/admin?tab=ledger`, `/account`, `/stores`.
+- Routes checked for horizontal overflow: guest `/`, `/offers`, `/offers/2`, `/stores`, `/stores/westside-mississauga`, `/how-it-works`, `/for-stores`, `/faq`, `/contact`, `/terms`, `/privacy`, `/login`, `/register`, `/forgot-password`, `/reset-password`; customer `/`, `/offers`, `/offers/2`, `/account`, `/account/reservations`, `/reservation/FF-10245`; retailer `/retailer`, `/retailer?tab=catalogue`, `/retailer?tab=store`, `/account`; admin `/admin`, `/admin?tab=stores`, `/admin?tab=accounts`, `/admin?tab=ledger`, `/admin?tab=settings`, `/account`, `/stores`.
+- Platform settings at 390 and 360: 36 interactive controls meet the 44px minimum and the panel, history rows and notice have no horizontal overflow.
 - Tap targets: visible buttons, links (excluding inline prose links), inputs, selects, tabs and checkbox labels measure at least 44 px on key screens.
 - Header menu button opens the drawer (`role=dialog`, `aria-expanded=true`); Escape closes it and returns focus to the menu button.
 - Customer bottom navigation shows Search, Stores, Reservations and Account; retailer and admin keep drawer navigation.
@@ -97,6 +115,9 @@ Swagger UI at `/docs` (OAuth2 password flow) is available in development and tes
 
 ## Notes for the next run
 
-- The report separates expected non-2xx responses (guest refresh 401, wrong password 401, invalid pickup code 404, invalid reset token 400) from the zero console-error assertion.
+- The report separates expected browser non-2xx responses (guest refresh 401, wrong password 401, invalid pickup code 404, invalid reset token 400) from the zero console-error assertion. Non-platform admin 403 checks for `/api/admin/platform-settings` are API-level checks.
 - The walkthrough registers a unique `walkthrough.<timestamp>@floorfinder.demo` customer per run for registration and refresh-cookie evidence; demo reset does not delete it.
+- The walkthrough also creates a unique non-platform validation admin (`walkthrough.admin.<timestamp>@floorfinder.demo`, not a platform admin) and suspends it in cleanup after confirming the 403 responses and tab fallback.
+- Platform settings changed during the run are restored to the seeded defaults (30 hold minutes, 5 login attempts) and the synthetic SMTP secret override is cleared. Setting non-secret fields back to their environment defaults clears the stored overrides and records `cleared` audit rows, so restored defaults do not remain marked `Saved in panel`. The audit history keeps update and clear entries during the run; the local dummy DB was reset clean after the final run (0 `platform_settings` rows, 0 `platform_setting_audit` rows).
+- The synthetic SMTP password and validation passwords are local script fixtures only and are never written to reports, guides or screenshots.
 - Screenshot filenames are production-relevant (`desktop-*`, `desktop-demo-*`, `mobile-390-*`, `mobile-360-*`) and the folder is refreshed at the start of each run.

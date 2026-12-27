@@ -11,14 +11,14 @@ A production-ready FloorFinder marketplace build with three role-based workspace
 
 - **Customer:** search local flooring stock, compare whole-box offers, reserve 22 boxes through Stripe Checkout (or manual in-store deposit in local mode), track payment states, and receive a pickup pass with an 8-character pickup code and QR payload.
 - **Retailer:** manage a store-scoped Pickups, Catalogue, and Store profile workspace: add, edit, deactivate, or CSV-import lots; protect held stock; mark lots sold out; and confirm pickups with the customer's code idempotently.
-- **Admin:** Overview, Stores, Accounts, and Ledger tabs with marketplace metrics, store and account management, filtered ledger rows, formula-safe CSV export, and refunds for paid or late-paid reservations.
+- **Admin:** Overview, Stores, Accounts, and Ledger tabs with marketplace metrics, store and account management, platform-admin badges/assignment, filtered ledger rows, formula-safe CSV export, and refunds for paid or late-paid reservations. Platform administrators also get a validated Platform settings tab for payment, email, hold, rate-limit, and logging controls with write-only encrypted provider secrets, clear-on-env overrides, degraded-safe environment fallback, and audit history.
 - **Accounts and public pages:** rotating refresh-cookie sessions with access tokens in memory, profile and My reservations, forgot/reset password, plus public Stores, Store detail, How it works, For stores, FAQ, Contact, Terms, and Privacy pages.
-- **Launch foundation:** Alembic migrations, fail-closed production config, structured JSON logs, `/api/health` and `/api/ready`, CI with PostgreSQL 17, production Compose, Nginx security headers, an MCP server, and mobile navigation with large touch targets.
+- **Launch foundation:** Alembic migrations (`0001_initial_schema`, `0002_platform_settings`), fail-closed production config, structured JSON logs, `/api/health` and `/api/ready`, CI with PostgreSQL 17, production Compose, Nginx security headers, an MCP server, and mobile navigation with large touch targets.
 - **Demo controls:** demo-mode guide and admin-only reset, hidden in production builds where `VITE_DEMO_MODE=false`; seeded sample stores and lots for local walkthroughs.
 
 **Stack:** React + Vite + TypeScript, Python + FastAPI, PostgreSQL 17, Stripe Checkout, Nginx, and an MCP adapter.
 
-**Verified build evidence:** 106 backend tests, 136 MCP tests, 236/236 production Playwright checks with 43 walkthrough screenshots, 19/19 live MCP smoke checks, and a passing frontend production build. Security review v2 closed with a final PASS; code review v2 is accepted with documented follow-ups and no blockers. Stripe and SMTP credentials remain operator-supplied for live deployment.
+**Verified build evidence:** 112 backend tests, 136 MCP tests, 290/290 production Playwright checks with 45 walkthrough screenshots, 19/19 live MCP smoke checks, and a passing frontend production build. Security review v2 and platform settings security review v3 closed with final PASS verdicts; code review v2 and platform settings code review v3 are accepted with documented follow-ups and no blockers. Step-up re-authentication for sensitive platform settings changes remains an accepted follow-up. Stripe and SMTP credentials remain operator-supplied for live deployment.
 
 **Source & previews:** all editable source is in this project; captured production screens are in [`docs/screenshots`](screenshots).
 

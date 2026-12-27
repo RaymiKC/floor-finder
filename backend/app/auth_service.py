@@ -257,6 +257,7 @@ def user_out(user: models.User) -> schemas.UserOut:
         role=user.role,
         location=_location_schema(user),
         phone=user.phone,
+        is_platform_admin=bool(user.is_platform_admin),
     )
 
 
@@ -268,6 +269,7 @@ def admin_user_out(user: models.User) -> schemas.AdminUserOut:
         role=user.role,
         location=_location_schema(user),
         phone=user.phone,
+        is_platform_admin=bool(user.is_platform_admin),
         is_active=user.is_active,
         created_at=_utc(user.created_at),
     )
@@ -295,6 +297,7 @@ def bootstrap_admin(
                 role="admin",
                 location_id=None,
                 is_active=True,
+                is_platform_admin=True,
                 created_at=now,
                 updated_at=now,
             )
@@ -307,6 +310,9 @@ def bootstrap_admin(
                 changed = True
             if not user.is_active:
                 user.is_active = True
+                changed = True
+            if not user.is_platform_admin:
+                user.is_platform_admin = True
                 changed = True
             if changed:
                 revoke_user_refresh_tokens(db, user.id, now)

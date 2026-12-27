@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from .. import admin_service, models, schemas, services
-from ..auth_deps import require_role
+from .. import admin_service, models, platform_settings_service, schemas, services
+from ..auth_deps import require_platform_admin, require_role
 from ..database import get_db
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -83,7 +83,7 @@ def create_user(
     current_user: models.User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ) -> schemas.AdminUserOut:
-    return admin_service.create_user(db, payload)
+    return admin_service.create_user(db, current_user, payload)
 
 
 @router.patch(
@@ -157,3 +157,30 @@ def refund_reservation(
     db: Session = Depends(get_db),
 ) -> schemas.ReservationOut:
     return services.refund_reservation_admin(db, reference)
+
+
+@router.get(
+    "/platform-settings",
+    response_model=schemas.PlatformSettingsOut,
+    summary="View platform configuration (platform administrators only)",
+)
+def get_platform_settings(
+    current_user: models.User = Depends(require_platform_admin),
+    db: Session = Depends(get_db),
+) -> schemas.PlatformSettingsOut:
+    return platform_settings_service.get_platform_settings(db)
+
+
+@router.patch(
+    "/platform-settings",
+    response_model=schemas.PlatformSettingsOut,
+    summary="Update platform configuration (platform administrators only)",
+)
+def update_platform_settings(
+    payload: schemas.PlatformSettingsUpdate,
+    current_user: models.User = Depends(require_platform_admin),
+    db: Session = Depends(get_db),
+) -> schemas.PlatformSettingsOut:
+    return platform_settings_service.update_platform_settings(
+        db, current_user, payload
+    )

@@ -12,6 +12,7 @@ One file per durable decision, using [10-templates/adr-template.md](../../10-tem
 | [ADR-0004](ADR-0004-icm-adoption.md) | Adopt ICM folder and progressive context architecture | accepted | 2026-12-26 |
 | [ADR-0005](ADR-0005-dummy-database-environment.md) | Local dummy PostgreSQL on port 5434 with env-only credentials | accepted, implemented, verified | 2026-12-26 |
 | [ADR-0006](ADR-0006-production-hardening.md) | Production hardening: Stripe payments, pickup codes, refresh sessions, migrations, deployment | accepted, implemented; review fixes verified; production deployment and live Stripe/SMTP verification pending | 2026-12-26 |
+| [ADR-0007](ADR-0007-platform-settings.md) | Platform administrator settings panel with encrypted write-only secrets and audit | accepted, implemented, reviewed; security v3 PASS, code v3 accept with follow-ups (SF1-SF4 fixed) | 2026-12-26 |
 
 ## Rules
 

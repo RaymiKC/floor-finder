@@ -58,6 +58,9 @@ function loadDemoPassword() {
 }
 
 const DEMO_PASSWORD = loadDemoPassword();
+// Synthetic fixtures for the local walkthrough only. They are never written to reports.
+const DUMMY_SMTP_SECRET = 'E2E!SmtpSecret2026';
+const TEST_ADMIN_PASSWORD = 'Walkthrough!Admin2026';
 
 function log(message) {
   console.log(message);
@@ -190,6 +193,39 @@ async function apiSearch(params) {
   return response.json();
 }
 
+async function apiGetPlatformSettings(token) {
+  const response = await fetch(`${API}/admin/platform-settings`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const text = await response.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Non-JSON failures are reported by status and raw text length only.
+  }
+  return { status: response.status, text, body };
+}
+
+async function apiPatchPlatformSettings(token, payload) {
+  const response = await fetch(`${API}/admin/platform-settings`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  const text = await response.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Non-JSON failures are reported by status and raw text length only.
+  }
+  return { status: response.status, text, body };
+}
+
 async function resetDemoViaApi() {
   try {
     const admin = await apiLogin('admin@floorfinder.demo', DEMO_PASSWORD);
@@ -243,6 +279,10 @@ function buildState() {
     testName: 'Walkthrough Tester',
     testEmail: `walkthrough.${Date.now()}@floorfinder.demo`,
     testPassword: 'Walkthrough!Pass2026',
+    testAdminEmail: `walkthrough.admin.${Date.now()}@floorfinder.demo`,
+    testAdminPassword: TEST_ADMIN_PASSWORD,
+    testAdminId: null,
+    settingsBaseline: null,
     lotName: `E2E Test Lot ${stamp}`,
     lotSku: `E2E-${stamp}`,
     csvLotName: `E2E CSV Lot ${stamp}`,
@@ -341,6 +381,30 @@ async function signOutViaHeader(page) {
     await waitForPageIdle(page);
   }
   await page.getByRole('link', { name: 'Sign in' }).waitFor({ timeout: 15000 });
+}
+
+async function ensureSignedOut(page) {
+  if ((await page.locator('.account-button.user-chip').count()) > 0) {
+    await signOutViaHeader(page);
+  } else {
+    await page.getByRole('link', { name: 'Sign in' }).waitFor({ timeout: 15000 });
+  }
+}
+
+function secretField(page, key) {
+  return page
+    .locator(`#settings-${key}`)
+    .locator(
+      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " settings-secret ")][1]',
+    );
+}
+
+function fieldWrapper(page, id) {
+  return page
+    .locator(`#${id}`)
+    .locator(
+      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " field ")][1]',
+    );
 }
 
 async function waitForToastGone(page) {
@@ -1395,9 +1459,409 @@ async function runDesktopWalkthrough(page, state, context) {
   );
   await waitForToastGone(page);
 
+  // ---------------------------------------------------- platform settings
+  setStep('Admin - Platform settings tab and fields');
+  const baselinePlatform = await apiGetPlatformSettings(adminAuth.access_token);
+  check(
+    baselinePlatform.status === 200 && Boolean(baselinePlatform.body),
+    'platform administrator can read platform settings via API',
+  );
+  const initialSettings = baselinePlatform.body;
+  state.settingsBaseline = {
+    reservationHoldMinutes: initialSettings.values.reservation_hold_minutes,
+    loginMaxAttempts: initialSettings.values.login_max_attempts,
+    smtpPassword: initialSettings.secrets.smtp_password,
+  };
+  check(
+    initialSettings.values.reservation_hold_minutes === 30 &&
+      initialSettings.values.login_max_attempts === 5,
+    'platform settings start at the seeded defaults (30 hold minutes, 5 login attempts)',
+  );
+  check(
+    Object.keys(initialSettings.secrets.stripe_secret_key).sort().join(',') ===
+      'configured,overridden' &&
+      Object.keys(initialSettings.secrets.stripe_webhook_secret).sort().join(',') ===
+        'configured,overridden' &&
+      Object.keys(initialSettings.secrets.smtp_password).sort().join(',') ===
+        'configured,overridden',
+    'secret states expose only configured and overridden flags',
+  );
+  check(
+    initialSettings.secrets.stripe_secret_key.configured === false &&
+      initialSettings.secrets.stripe_webhook_secret.configured === false &&
+      initialSettings.secrets.smtp_password.configured === false,
+    'Stripe and SMTP secrets start unset in local development',
+  );
+
+  const platformSettingsTab = page
+    .locator('.workspace-tabs')
+    .getByRole('link', { name: /Platform settings/ });
+  await platformSettingsTab.waitFor();
+  check(await platformSettingsTab.isVisible(), 'platform admin sees the Platform settings tab');
+  await platformSettingsTab.click();
+  await page.waitForURL(/\/admin\?.*tab=settings/);
+  await page.locator('.platform-settings').waitFor();
+  await page.getByRole('heading', { name: 'Platform settings', exact: true }).waitFor();
+  await checkNoOverflow(page, 'desktop /admin?tab=settings');
+
+  const platformPanelText = await page.locator('.platform-settings').innerText();
+  check(
+    [
+      'Payments',
+      'Reservation holds',
+      'Email notifications',
+      'Rate limits and logging',
+      'Recent setting changes',
+    ].every((heading) => platformPanelText.includes(heading)),
+    'platform settings renders payments, holds, email, limits and audit headings',
+  );
+  const settingsFieldIds = [
+    'settings-payments-provider',
+    'settings-frontend-url',
+    'settings-stripe_secret_key',
+    'settings-stripe_webhook_secret',
+    'settings-hold-minutes',
+    'settings-smtp-host',
+    'settings-smtp-port',
+    'settings-smtp-username',
+    'settings-smtp-password',
+    'settings-smtp-from',
+    'settings-smtp-starttls',
+    'settings-login_max_attempts',
+    'settings-login_ip_max_attempts',
+    'settings-login_window_seconds',
+    'settings-register_max_attempts',
+    'settings-register_window_seconds',
+    'settings-password_reset_max_attempts',
+    'settings-password_reset_window_seconds',
+    'settings-log-level',
+  ];
+  const missingSettingsFields = [];
+  for (const id of settingsFieldIds) {
+    if (!(await page.locator(`#${id}`).isVisible())) missingSettingsFields.push(id);
+  }
+  check(
+    missingSettingsFields.length === 0,
+    'platform settings renders every expected field',
+    `missing: ${missingSettingsFields.join(', ')}`,
+  );
+  check(
+    (await page.locator('#settings-hold-minutes').inputValue()) ===
+      String(initialSettings.values.reservation_hold_minutes) &&
+      (await page.locator('#settings-login_max_attempts').inputValue()) ===
+        String(initialSettings.values.login_max_attempts) &&
+      (await page.locator('#settings-payments-provider').inputValue()) ===
+        initialSettings.values.payments_provider &&
+      (await page.locator('#settings-frontend-url').inputValue()) ===
+        initialSettings.values.frontend_url,
+    'settings fields show the current server values',
+  );
+  for (const key of ['stripe_secret_key', 'stripe_webhook_secret']) {
+    const secretState = initialSettings.secrets[key];
+    const expectedLabel = !secretState.configured
+      ? 'Not set'
+      : secretState.overridden
+        ? 'Configured in panel'
+        : 'Configured by environment';
+    check(
+      (await secretField(page, key).locator('.secret-state').innerText()).trim() ===
+        expectedLabel &&
+        (await page.locator(`#settings-${key}`).getAttribute('type')) === 'password' &&
+        (await page.locator(`#settings-${key}`).inputValue()) === '',
+      `${key} shows its configured state without exposing a value`,
+    );
+  }
+  const initialHistory = await page.locator('.settings-history').innerText();
+  check(
+    initialSettings.history.length === 0
+      ? initialHistory.includes('No platform setting changes recorded yet.')
+      : (await page.locator('.settings-history__item').count()) > 0,
+    'audit history section renders its initial state',
+  );
+
+  setStep('Admin - Platform settings update and audit history');
+  await fillStable(page, page.locator('#settings-hold-minutes'), '45');
+  await fillStable(page, page.locator('#settings-login_max_attempts'), '7');
+  const savePlatformButton = page.getByRole('button', { name: 'Save platform settings' });
+  check(!(await savePlatformButton.isDisabled()), 'Save platform settings enables after edits');
+  const [settingsSaveResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/admin/platform-settings') &&
+        response.request().method() === 'PATCH',
+    ),
+    savePlatformButton.click(),
+  ]);
+  const settingsSaveBody = await settingsSaveResponse.json();
+  check(settingsSaveResponse.status() === 200, 'saving platform settings returns 200');
+  await page
+    .getByText('Platform settings saved. New requests use them immediately.')
+    .waitFor();
+  check(true, 'platform settings save shows the success toast');
+  check(
+    settingsSaveBody.values.reservation_hold_minutes === 45 &&
+      settingsSaveBody.values.login_max_attempts === 7,
+    'saved values are 45 hold minutes and 7 login attempts',
+  );
+  check(
+    settingsSaveBody.overridden_keys.includes('reservation_hold_minutes') &&
+      settingsSaveBody.overridden_keys.includes('login_max_attempts'),
+    'changed keys are reported as overridden',
+  );
+  check(
+    (await page.locator('#settings-hold-minutes').inputValue()) === '45' &&
+      (await page.locator('#settings-login_max_attempts').inputValue()) === '7',
+    'form shows the saved hold and login values',
+  );
+  check(
+    (await fieldWrapper(page, 'settings-login_max_attempts')
+      .locator('.override-tag')
+      .innerText()
+    )
+      .toLowerCase()
+      .includes('saved in panel'),
+    'login attempts field shows the Saved in panel override tag',
+  );
+  const historyAfterUpdate = await page.locator('.settings-history').innerText();
+  const historyAfterUpdateLower = historyAfterUpdate.toLowerCase();
+  check(
+    historyAfterUpdateLower.includes('reservation_hold_minutes') &&
+      historyAfterUpdateLower.includes('login_max_attempts') &&
+      historyAfterUpdateLower.includes('updated') &&
+      historyAfterUpdate.includes('admin@floorfinder.demo'),
+    'audit history records both updated keys and the acting admin',
+  );
+  const settingsAfterUpdate = await apiGetPlatformSettings(adminAuth.access_token);
+  check(
+    settingsAfterUpdate.status === 200 &&
+      settingsAfterUpdate.body.values.reservation_hold_minutes === 45 &&
+      settingsAfterUpdate.body.values.login_max_attempts === 7,
+    'API GET reflects the new 45 hold minutes and 7 login attempts',
+  );
+  await waitForToastGone(page);
+
+  setStep('Admin - Platform settings write-only secrets');
+  const smtpSecretField = secretField(page, 'smtp-password');
+  await fillStable(page, page.locator('#settings-smtp-password'), DUMMY_SMTP_SECRET);
+  const [secretSaveResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/admin/platform-settings') &&
+        response.request().method() === 'PATCH',
+    ),
+    page.getByRole('button', { name: 'Save platform settings' }).click(),
+  ]);
+  const secretSaveText = await secretSaveResponse.text();
+  const secretSaveBody = JSON.parse(secretSaveText);
+  check(secretSaveResponse.status() === 200, 'saving the SMTP secret returns 200');
+  check(
+    secretSaveBody.secrets.smtp_password.configured === true &&
+      secretSaveBody.secrets.smtp_password.overridden === true,
+    'SMTP password is reported configured and overridden',
+  );
+  check(!secretSaveText.includes(DUMMY_SMTP_SECRET), 'PATCH response never contains the secret value');
+  await page
+    .getByText('Platform settings saved. New requests use them immediately.')
+    .waitFor();
+  const domAfterSecretSave = await page.content();
+  const textAfterSecretSave = await page.locator('body').innerText();
+  check(
+    !domAfterSecretSave.includes(DUMMY_SMTP_SECRET) &&
+      !textAfterSecretSave.includes(DUMMY_SMTP_SECRET),
+    'saved secret is absent from the page DOM and rendered text',
+  );
+  check(
+    (await page.locator('#settings-smtp-password').inputValue()) === '',
+    'SMTP secret input clears after saving',
+  );
+  check(
+    (await smtpSecretField.locator('.secret-state').innerText()).includes('Configured in panel'),
+    'SMTP password field shows Configured in panel',
+  );
+  const settingsAfterSecret = await apiGetPlatformSettings(adminAuth.access_token);
+  check(
+    settingsAfterSecret.status === 200 &&
+      !settingsAfterSecret.text.includes(DUMMY_SMTP_SECRET) &&
+      settingsAfterSecret.body.secrets.smtp_password.configured === true &&
+      settingsAfterSecret.body.secrets.smtp_password.overridden === true &&
+      settingsAfterSecret.body.overridden_keys.includes('smtp_password'),
+    'API GET reports smtp_password configured and overridden without returning the value',
+  );
+  check(
+    Object.keys(settingsAfterSecret.body.secrets.smtp_password).sort().join(',') ===
+      'configured,overridden',
+    'smtp_password secret state exposes only configured and overridden flags',
+  );
+  const historyAfterSecret = await page.locator('.settings-history').innerText();
+  check(
+    historyAfterSecret.toLowerCase().includes('smtp_password') &&
+      !historyAfterSecret.includes(DUMMY_SMTP_SECRET),
+    'audit history records smtp_password without the secret value',
+  );
+  await waitForToastGone(page);
+  await screenshot(page, 'desktop-27-platform-settings', { fullPage: true });
+
+  const clearSmtpButton = smtpSecretField.getByRole('button', { name: /Clear stored override/ });
+  check(await clearSmtpButton.isVisible(), 'SMTP password exposes Clear stored override');
+  const [secretClearResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/admin/platform-settings') &&
+        response.request().method() === 'PATCH',
+    ),
+    clearSmtpButton.click(),
+  ]);
+  const secretClearBody = await secretClearResponse.json();
+  check(secretClearResponse.status() === 200, 'clearing the SMTP secret override returns 200');
+  await page
+    .getByText('SMTP password stored override cleared. The environment value applies again.')
+    .waitFor();
+  check(true, 'clearing the SMTP secret shows the cleared toast');
+  check(
+    secretClearBody.secrets.smtp_password.configured ===
+      initialSettings.secrets.smtp_password.configured &&
+      secretClearBody.secrets.smtp_password.overridden === false &&
+      !secretClearBody.overridden_keys.includes('smtp_password'),
+    'clearing the SMTP secret restores the environment state',
+  );
+  check(
+    (await smtpSecretField.locator('.secret-state').innerText()).trim() ===
+      (initialSettings.secrets.smtp_password.configured
+        ? 'Configured by environment'
+        : 'Not set') &&
+      (await smtpSecretField
+        .getByRole('button', { name: /Clear stored override/ })
+        .count()) === 0 &&
+      (await page.locator('#settings-smtp-password').inputValue()) === '',
+    'SMTP secret field returns to its environment state with no stored override',
+  );
+  const historyAfterClear = await page.locator('.settings-history').innerText();
+  check(
+    historyAfterClear.toLowerCase().includes('smtp_password') &&
+      historyAfterClear.toLowerCase().includes('cleared') &&
+      !historyAfterClear.includes(DUMMY_SMTP_SECRET),
+    'audit history records the smtp_password clear without the secret value',
+  );
+  await waitForToastGone(page);
+
+  setStep('Admin - Platform settings restore values');
+  await fillStable(
+    page,
+    page.locator('#settings-hold-minutes'),
+    String(state.settingsBaseline.reservationHoldMinutes),
+  );
+  await fillStable(
+    page,
+    page.locator('#settings-login_max_attempts'),
+    String(state.settingsBaseline.loginMaxAttempts),
+  );
+  const restorePlatformButton = page.getByRole('button', { name: 'Save platform settings' });
+  const [restoreResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/admin/platform-settings') &&
+        response.request().method() === 'PATCH',
+    ),
+    restorePlatformButton.click(),
+  ]);
+  check(restoreResponse.status() === 200, 'restoring platform values returns 200');
+  await page
+    .getByText('Platform settings saved. New requests use them immediately.')
+    .waitFor();
+  const restoredBody = await restoreResponse.json();
+  check(
+    restoredBody.values.reservation_hold_minutes ===
+      state.settingsBaseline.reservationHoldMinutes &&
+      restoredBody.values.login_max_attempts === state.settingsBaseline.loginMaxAttempts,
+    'hold minutes and login attempts are restored to their original values',
+  );
+  const settingsAfterRestore = await apiGetPlatformSettings(adminAuth.access_token);
+  check(
+    settingsAfterRestore.body.values.reservation_hold_minutes === 30 &&
+      settingsAfterRestore.body.values.login_max_attempts === 5 &&
+      settingsAfterRestore.body.secrets.smtp_password.configured === false &&
+      settingsAfterRestore.body.secrets.smtp_password.overridden === false,
+    'API GET confirms restored values and cleared SMTP secret',
+  );
+  const historyAfterRestore = await page.locator('.settings-history').innerText();
+  const restoreHistoryLower = historyAfterRestore.toLowerCase();
+  check(
+    (restoreHistoryLower.match(/reservation_hold_minutes/g) ?? []).length >= 2 &&
+      (restoreHistoryLower.match(/login_max_attempts/g) ?? []).length >= 2 &&
+      restoreHistoryLower.includes('cleared') &&
+      restoreHistoryLower.includes('updated'),
+    'audit history has update and clear entries for the validation changes',
+  );
+  await waitForToastGone(page);
+
+  setStep('Admin - Platform settings non-platform admin restrictions');
+  const createAdminResponse = await fetch(`${API}/admin/users`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${adminAuth.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: state.testAdminEmail,
+      full_name: 'Walkthrough Admin',
+      password: state.testAdminPassword,
+      role: 'admin',
+    }),
+  });
+  const createdAdmin = await createAdminResponse.json();
+  state.testAdminId = createdAdmin.id ?? null;
+  check(
+    (createAdminResponse.status === 200 || createAdminResponse.status === 201) &&
+      createdAdmin.role === 'admin' &&
+      createdAdmin.is_platform_admin === false,
+    'test admin account is created without platform administrator access',
+  );
+  const testAdminAuth = await apiLogin(state.testAdminEmail, state.testAdminPassword);
+  const nonPlatformGet = await apiGetPlatformSettings(testAdminAuth.access_token);
+  check(
+    nonPlatformGet.status === 403 &&
+      nonPlatformGet.body?.detail === 'Platform administrator access is required.',
+    'non-platform admin receives 403 when reading platform settings',
+  );
+  const nonPlatformPatch = await apiPatchPlatformSettings(testAdminAuth.access_token, {
+    reservation_hold_minutes: 60,
+  });
+  check(
+    nonPlatformPatch.status === 403 &&
+      nonPlatformPatch.body?.detail === 'Platform administrator access is required.',
+    'non-platform admin receives 403 when updating platform settings',
+  );
+  const verifyUnchanged = await apiGetPlatformSettings(adminAuth.access_token);
+  check(
+    verifyUnchanged.body.values.reservation_hold_minutes === 30,
+    'blocked non-platform update did not change platform settings',
+  );
+
+  await signOutViaHeader(page);
+  await page.goto(`${WEB_URL}/login?next=${encodeURIComponent('/admin?tab=settings')}`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1', { hasText: 'Sign in to FloorFinder.' }).waitFor();
+  await fillLogin(page, state.testAdminEmail, state.testAdminPassword);
+  await page.waitForURL((url) => url.pathname === '/admin');
+  await page.locator('.kpi-grid').waitFor();
+  await waitForToastGone(page);
+  const nonPlatformTabs = await page.locator('.workspace-tabs .workspace-tab').allInnerTexts();
+  check(
+    !nonPlatformTabs.some((label) => label.toLowerCase().includes('platform settings')),
+    'non-platform admin does not see the Platform settings tab',
+  );
+  check(
+    (await page.locator('.platform-settings').count()) === 0 &&
+      (await page.locator('.kpi-grid').isVisible()) &&
+      (await page.locator('.workspace-tab.is-active').innerText()).trim() === 'Overview',
+    'non-platform admin visiting ?tab=settings falls back to the overview',
+  );
+  await signOutViaHeader(page);
+
   // -------------------------------------------------------- forgot / reset
   setStep('Password help - Forgot password and reset pages');
-  await signOutViaHeader(page);
+  await ensureSignedOut(page);
   await page.goto(`${WEB_URL}/login`, { waitUntil: 'domcontentloaded' });
   await page.locator('h1', { hasText: 'Sign in to FloorFinder.' }).waitFor();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
@@ -1618,6 +2082,7 @@ const ADMIN_MOBILE_ROUTES = [
   '/admin?tab=stores',
   '/admin?tab=accounts',
   '/admin?tab=ledger',
+  '/admin?tab=settings',
   '/account',
   '/stores',
 ];
@@ -1849,17 +2314,26 @@ async function runMobilePass(browser, state) {
       await page.locator('button.ledger-export-mobile').isVisible(),
       'mobile ledger exposes Export CSV',
     );
+    await visitMobileRoute(page, '/admin?tab=settings', 'mobile 390', { tap: true });
+    await page.locator('.platform-settings').waitFor();
+    await waitForToastGone(page);
+    await screenshot(page, 'mobile-390-12-platform-settings', { fullPage: true });
+    check(
+      (await page.locator('.platform-settings').innerText()).includes('Recent setting changes'),
+      'mobile platform settings panel renders for the platform admin',
+    );
     await page.setViewportSize({ width: 360, height: 800 });
     await runMobileOverflowSet(page, ADMIN_MOBILE_ROUTES, 'mobile 360', [
       '/admin',
       '/admin?tab=ledger',
+      '/admin?tab=settings',
     ]);
     await page.setViewportSize({ width: 390, height: 844 });
     await signOutViaHeader(page);
   await context.close();
 }
 
-async function runCleanupAndFinalReset() {
+async function runCleanupAndFinalReset(state) {
   setStep('Cleanup - Admin demo reset and clean data verification');
   const deactivated = await cleanupTestLotsViaApi();
   check(
@@ -1930,6 +2404,43 @@ async function runCleanupAndFinalReset() {
     e2eLots.length >= 2 && e2eLots.every((lot) => lot.is_active === false),
     'walkthrough test lots exist only as inactive catalogue entries',
   );
+
+  const platformFinal = await apiGetPlatformSettings(adminAuthFinal.access_token);
+  check(
+    platformFinal.status === 200 &&
+      platformFinal.body.values.reservation_hold_minutes === 30 &&
+      platformFinal.body.values.login_max_attempts === 5 &&
+      platformFinal.body.secrets.smtp_password.configured === false &&
+      platformFinal.body.secrets.smtp_password.overridden === false &&
+      !platformFinal.body.overridden_keys.includes('smtp_password'),
+    'platform settings values are restored to the seeded defaults and the SMTP secret override is cleared',
+  );
+  check(
+    ['reservation_hold_minutes', 'login_max_attempts', 'smtp_password'].every((key) =>
+      platformFinal.body.history.some((item) => item.key === key),
+    ),
+    'platform settings audit history keeps entries for the validation changes',
+  );
+
+  if (state?.testAdminId) {
+    const deactivateResponse = await fetch(`${API}/admin/users/${state.testAdminId}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${adminAuthFinal.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ is_active: false }),
+    });
+    const deactivatedAdmin = await deactivateResponse.json();
+    check(
+      deactivateResponse.status === 200 &&
+        deactivatedAdmin.is_active === false &&
+        deactivatedAdmin.is_platform_admin === false,
+      'non-platform validation admin account is suspended after the test',
+    );
+  } else {
+    check(false, 'test admin account id was captured during the platform settings run');
+  }
 }
 
 function writeReport({ status, error, durationMs, serverModes }) {
@@ -2049,6 +2560,9 @@ function writeReport({ status, error, durationMs, serverModes }) {
     '- The demo-mode pass starts a second Vite server with `VITE_DEMO_MODE=true` and verifies demo guidance plus the admin reset control.',
     '- Mobile checks run at 390x844 and 360x800 for guest, customer, retailer and admin routes, including drawer Escape handling, sticky actions and 44px tap targets.',
     '- Test lots created by the walkthrough are deactivated before the admin API demo reset. Demo reset restores seed stock and clears reservations; it does not remove registered validation customers or inactive non-seed lots.',
+    '- The platform settings section changes hold minutes (30 -> 45 -> 30) and login attempts (5 -> 7 -> 5), verifies audit history, sets and clears a synthetic SMTP secret without exposing it in the DOM or API responses, checks Stripe secret configured state, and verifies a non-platform admin receives 403 and sees no Platform settings tab.',
+    '- Non-secret platform override rows restored to their defaults can remain marked Saved in panel because the platform settings API has no endpoint to clear non-secret overrides; the effective values match the seeded defaults.',
+    '- The validation non-platform admin account is suspended after the run. No secrets are written to this report.',
     '',
   );
   writeFileSync(path.join(ARTIFACT_DIR, 'e2e-report.md'), lines.join('\n'), 'utf8');
@@ -2166,7 +2680,7 @@ async function main() {
 
     await runDemoModePass(browser, startedProcesses);
     await runMobilePass(browser, state);
-    await runCleanupAndFinalReset();
+    await runCleanupAndFinalReset(state);
 
     setStep('Final console check');
     check(

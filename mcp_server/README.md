@@ -160,7 +160,9 @@ succeed. A token for a customer cannot use retailer tools and vice versa; the AP
 | `reset_demo()` | admin | `POST /api/demo/reset` |
 
 When writes are disabled (the default) the seven write tools are **omitted** from
-`tools/list`; calling them is reported as an unknown tool.
+`tools/list`; calling them is reported as an unknown tool. Platform administrator settings
+(`GET/PATCH /api/admin/platform-settings`) are intentionally not exposed as MCP tools; use
+the admin UI or API with a platform-admin token.
 
 ### Argument validation
 
@@ -271,6 +273,7 @@ Coverage highlights:
 - Tokens are never logged; error details are sanitized and truncated.
 - Path parameters are validated and percent-encoded before use.
 - The server does not implement or bypass RBAC; the API authorizes every request.
+- Platform settings, including encrypted write-only provider secrets, are not exposed through MCP tools.
 - Write tools are opt-in via `FLOORFINDER_MCP_ALLOW_WRITES=1`.
 
 ## Troubleshooting

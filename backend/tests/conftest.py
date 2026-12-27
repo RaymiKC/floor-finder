@@ -16,8 +16,8 @@ os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("PAYMENTS_PROVIDER", "manual")
 os.environ.setdefault("SEED_DEMO_DATA", "true")
 
-from app import models, notifications, payments  # noqa: E402
-from app.config import get_settings  # noqa: E402
+from app import models, notifications, payments, platform_settings_service  # noqa: E402
+from app.config import clear_runtime_overrides, get_settings  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import (  # noqa: E402
@@ -38,9 +38,18 @@ SEED_LOT_SLUGS = {lot["slug"] for lot in build_lot_seeds()}
 def _cleanup_database() -> None:
     now = utcnow()
     with SessionLocal() as db:
+        db.execute(delete(models.PlatformSettingAudit))
+        db.execute(delete(models.PlatformSetting))
         db.execute(delete(models.PasswordResetToken))
         db.execute(delete(models.RefreshToken))
         db.execute(delete(models.User).where(models.User.email.not_in(DEMO_EMAILS)))
+        demo_admin = db.scalar(
+            select(models.User).where(models.User.email == "admin@floorfinder.demo")
+        )
+        if demo_admin is not None:
+            demo_admin.role = "admin"
+            demo_admin.is_active = True
+            demo_admin.is_platform_admin = True
         db.execute(delete(models.Reservation))
         db.execute(
             delete(models.FlooringLot).where(models.FlooringLot.slug.not_in(SEED_LOT_SLUGS))
@@ -124,6 +133,8 @@ def reset_demo_state(client, admin_headers):
     notifications.set_email_sink(None)
     payments.set_payment_provider_override(None)
     client.cookies.clear()
+    clear_runtime_overrides()
+    platform_settings_service.reset_runtime_state()
     get_settings.cache_clear()
     response = client.post("/api/demo/reset", headers=admin_headers)
     assert response.status_code == 200, response.text
@@ -136,6 +147,8 @@ def reset_demo_state(client, admin_headers):
     notifications.set_email_sink(None)
     payments.set_payment_provider_override(None)
     client.cookies.clear()
+    clear_runtime_overrides()
+    platform_settings_service.reset_runtime_state()
     _cleanup_database()
 
 

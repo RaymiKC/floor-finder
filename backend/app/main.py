@@ -5,12 +5,13 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from . import services
+from . import platform_settings_service, services
 from .config import get_settings, validate_security_settings
 from .database import SessionLocal, get_db, init_db
 from .logging_config import configure_logging
@@ -45,7 +46,12 @@ async def lifespan(_: FastAPI):
     validate_security_settings(current)
     if not current.is_production_like:
         init_db()
-    if current.seed_demo_data:
+    with SessionLocal() as db:
+        platform_settings_service.load_runtime_overrides(db)
+    effective = get_settings()
+    validate_security_settings(effective)
+    configure_logging(effective.log_level)
+    if effective.seed_demo_data:
         with SessionLocal() as db:
             services.seed_if_needed(db)
     yield
@@ -144,6 +150,25 @@ async def service_error_handler(_: Request, exc: services.ServiceError) -> JSONR
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail, "code": exc.code},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    _: Request, exc: RequestValidationError
+) -> JSONResponse:
+    # Never echo submitted values (which may be passwords or provider secrets).
+    details = [
+        {
+            "loc": list(error.get("loc", ())),
+            "msg": error.get("msg", "Invalid input."),
+            "type": error.get("type", "value_error"),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={"detail": details, "code": "validation_error"},
     )
 
 

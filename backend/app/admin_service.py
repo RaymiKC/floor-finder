@@ -126,10 +126,24 @@ def list_users(db: Session) -> list[schemas.AdminUserOut]:
     return [admin_user_out(user) for user in users]
 
 
-def create_user(db: Session, payload: schemas.AdminUserCreate) -> schemas.AdminUserOut:
+def create_user(
+    db: Session, actor: models.User, payload: schemas.AdminUserCreate
+) -> schemas.AdminUserOut:
     email = str(payload.email).strip().lower()
     now = utcnow()
     location_id: int | None = None
+    if payload.is_platform_admin and not actor.is_platform_admin:
+        raise ServiceError(
+            403,
+            "platform_admin_required",
+            "Only a platform administrator can grant platform administrator access.",
+        )
+    if payload.is_platform_admin and payload.role != "admin":
+        raise ServiceError(
+            422,
+            "platform_admin_requires_admin",
+            "Platform administrator access requires the admin role.",
+        )
     with _write_transaction(db):
         existing = db.scalar(select(models.User).where(func.lower(models.User.email) == email))
         if existing is not None:
@@ -153,6 +167,7 @@ def create_user(db: Session, payload: schemas.AdminUserCreate) -> schemas.AdminU
             role=payload.role,
             location_id=location_id,
             is_active=True,
+            is_platform_admin=payload.is_platform_admin and payload.role == "admin",
             created_at=now,
             updated_at=now,
         )
@@ -177,6 +192,16 @@ def update_user(
         target = db.get(models.User, user_id)
         if target is None:
             raise ServiceError(404, "user_not_found", "That user account could not be found.")
+        if (
+            target.role == "admin"
+            and target.is_platform_admin
+            and not actor.is_platform_admin
+        ):
+            raise ServiceError(
+                403,
+                "platform_admin_protected",
+                "Only platform administrators can modify a platform administrator account.",
+            )
         new_role = (
             payload.role
             if "role" in fields and payload.role is not None
@@ -187,6 +212,15 @@ def update_user(
             if "is_active" in fields and payload.is_active is not None
             else target.is_active
         )
+        explicit_platform = (
+            "is_platform_admin" in fields and payload.is_platform_admin is not None
+        )
+        if explicit_platform and not actor.is_platform_admin:
+            raise ServiceError(
+                403,
+                "platform_admin_required",
+                "Only a platform administrator can change platform administrator access.",
+            )
         if target.id == actor.id:
             if "is_active" in fields and payload.is_active is False:
                 raise ServiceError(
@@ -196,6 +230,23 @@ def update_user(
                 raise ServiceError(
                     409, "self_demote", "You cannot change your own admin role."
                 )
+            if explicit_platform and payload.is_platform_admin is False:
+                raise ServiceError(
+                    409,
+                    "self_platform_admin",
+                    "You cannot remove your own platform administrator access.",
+                )
+        if explicit_platform and payload.is_platform_admin and new_role != "admin":
+            raise ServiceError(
+                422,
+                "platform_admin_requires_admin",
+                "Platform administrator access requires the admin role.",
+            )
+        new_platform_admin = (
+            bool(payload.is_platform_admin)
+            if explicit_platform
+            else (target.is_platform_admin if new_role == "admin" else False)
+        )
         was_admin = target.role == "admin" and target.is_active
         will_be_admin = new_role == "admin" and new_active
         if was_admin and not will_be_admin:
@@ -216,6 +267,32 @@ def update_user(
                     409,
                     "last_admin",
                     "At least one active admin account must remain.",
+                )
+        was_platform_admin = (
+            target.role == "admin" and target.is_active and target.is_platform_admin
+        )
+        will_be_platform_admin = (
+            new_role == "admin" and new_active and new_platform_admin
+        )
+        if was_platform_admin and not will_be_platform_admin:
+            other_platform_admins = int(
+                db.scalar(
+                    select(func.count())
+                    .select_from(models.User)
+                    .where(
+                        models.User.role == "admin",
+                        models.User.is_active.is_(True),
+                        models.User.is_platform_admin.is_(True),
+                        models.User.id != target.id,
+                    )
+                )
+                or 0
+            )
+            if other_platform_admins == 0:
+                raise ServiceError(
+                    409,
+                    "last_platform_admin",
+                    "At least one active platform administrator must remain.",
                 )
         new_location_id = target.location_id
         if "location_id" in fields:
@@ -245,6 +322,7 @@ def update_user(
         target.role = new_role
         target.location_id = new_location_id
         target.is_active = new_active
+        target.is_platform_admin = new_platform_admin if new_role == "admin" else False
         target.updated_at = now
         if password_changed or role_changed or active_changed:
             revoke_user_refresh_tokens(db, target.id, now)

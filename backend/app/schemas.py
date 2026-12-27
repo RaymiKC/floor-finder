@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 ReservationStatus = Literal[
     "pending_payment", "reserved", "completed", "cancelled", "expired"
@@ -312,6 +312,7 @@ class UserOut(BaseModel):
     role: UserRole
     location: LocationOut | None
     phone: str | None = None
+    is_platform_admin: bool = False
 
 
 class AdminUserOut(UserOut):
@@ -342,6 +343,7 @@ class AdminUserCreate(BaseModel):
     password: str = Field(min_length=10, max_length=128)
     role: AdminCreatableRole
     location_id: int | None = Field(default=None, gt=0)
+    is_platform_admin: bool = False
 
     @field_validator("full_name")
     @classmethod
@@ -366,6 +368,7 @@ class AdminUserUpdate(BaseModel):
     location_id: int | None = Field(default=None, gt=0)
     is_active: bool | None = None
     password: str | None = Field(default=None, min_length=10, max_length=128)
+    is_platform_admin: bool | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -420,6 +423,118 @@ class ResetPasswordRequest(BaseModel):
 
 class MessageResponse(BaseModel):
     detail: str
+
+
+SecretSettingKey = Literal["stripe_secret_key", "stripe_webhook_secret", "smtp_password"]
+
+
+class SecretSettingState(BaseModel):
+    configured: bool
+    overridden: bool
+
+
+class PlatformSecretsOut(BaseModel):
+    stripe_secret_key: SecretSettingState
+    stripe_webhook_secret: SecretSettingState
+    smtp_password: SecretSettingState
+
+
+class PlatformSettingsValues(BaseModel):
+    payments_provider: PaymentProviderName
+    frontend_url: str
+    reservation_hold_minutes: int
+    smtp_host: str
+    smtp_port: int
+    smtp_username: str
+    smtp_from: str
+    smtp_starttls: bool
+    login_max_attempts: int
+    login_ip_max_attempts: int
+    login_window_seconds: int
+    register_max_attempts: int
+    register_window_seconds: int
+    password_reset_max_attempts: int
+    password_reset_window_seconds: int
+    log_level: str
+
+
+class PlatformSettingAuditOut(BaseModel):
+    id: int
+    key: str
+    action: str
+    changed_by_email: str | None = None
+    changed_at: datetime
+
+
+class PlatformSettingsOut(BaseModel):
+    values: PlatformSettingsValues
+    secrets: PlatformSecretsOut
+    overridden_keys: list[str]
+    ignored_keys: list[str] = Field(default_factory=list)
+    history: list[PlatformSettingAuditOut]
+
+
+class PlatformSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    payments_provider: PaymentProviderName | None = None
+    frontend_url: str | None = Field(default=None, max_length=255)
+    reservation_hold_minutes: int | None = Field(default=None, ge=30, le=1440)
+    stripe_secret_key: str | None = Field(default=None, max_length=500)
+    stripe_webhook_secret: str | None = Field(default=None, max_length=500)
+    smtp_host: str | None = Field(default=None, max_length=255)
+    smtp_port: int | None = Field(default=None, ge=1, le=65535)
+    smtp_username: str | None = Field(default=None, max_length=254)
+    smtp_password: str | None = Field(default=None, max_length=500)
+    smtp_from: str | None = Field(default=None, max_length=254)
+    smtp_starttls: bool | None = None
+    login_max_attempts: int | None = Field(default=None, ge=1, le=50)
+    login_ip_max_attempts: int | None = Field(default=None, ge=1, le=500)
+    login_window_seconds: int | None = Field(default=None, ge=60, le=86400)
+    register_max_attempts: int | None = Field(default=None, ge=1, le=100)
+    register_window_seconds: int | None = Field(default=None, ge=60, le=86400)
+    password_reset_max_attempts: int | None = Field(default=None, ge=1, le=100)
+    password_reset_window_seconds: int | None = Field(default=None, ge=60, le=86400)
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] | None = None
+    clear_secrets: list[SecretSettingKey] = Field(default_factory=list)
+
+    @field_validator("frontend_url")
+    @classmethod
+    def clean_frontend_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().rstrip("/")
+        if any(char.isspace() for char in cleaned):
+            raise ValueError("Frontend URL cannot contain whitespace or line breaks.")
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Frontend URL must be an http(s) URL.")
+        return cleaned
+
+    @field_validator("smtp_host", "smtp_username", "smtp_from")
+    @classmethod
+    def clean_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if "\r" in cleaned or "\n" in cleaned:
+            raise ValueError("This field cannot contain line breaks.")
+        return cleaned
+
+    @field_validator("stripe_secret_key", "stripe_webhook_secret")
+    @classmethod
+    def clean_stripe_secret(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("smtp_password")
+    @classmethod
+    def clean_smtp_password(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value if value.strip() else None
 
 
 class TokenResponse(BaseModel):

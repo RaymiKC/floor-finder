@@ -8,7 +8,7 @@ npm install
 npm run walkthrough
 ```
 
-Verified 2026-12-27: **236/236 checks passed**, 0 unexpected browser console or page errors, 43 screenshots, Chrome 159 via `playwright-core`, duration about 115 s.
+Verified 2026-12-27 (report generated 2026-12-27T02:21:47.344Z): **290/290 checks passed**, 0 unexpected browser console or page errors, 45 screenshots, Chrome 159 via `playwright-core`, duration 143.2 s.
 
 ## What the script does
 
@@ -21,9 +21,10 @@ Verified 2026-12-27: **236/236 checks passed**, 0 unexpected browser console or 
    - Account settings, My reservations, manual-provider reservation, pickup code and QR on the pickup pass, confirmation copy, and account list.
    - Retailer assigned-store scope, active hold, reservation view hiding the pickup code, held-stock protection on stock edit and deactivate, wrong and correct pickup code confirmation, completed state, new lot form (validation, create, edit, stock, sold out, deactivate), CSV import with one valid and one invalid row, and cleanup deactivation.
    - Admin overview metrics, idempotent repeat pickup confirmation, Stores, Accounts and Ledger tabs, CSV export download, and refund control checks.
+   - Platform settings (platform administrator only): Payments, Reservation holds, Email notifications, Rate limits and logging, degraded-safe warning/ignored-secret handling, and audit history fields; updates `reservation_hold_minutes` 30 -> 45 and `login_max_attempts` 5 -> 7, checks toast, override tag, audit rows and API GET; sets a synthetic SMTP secret, verifies it never appears in the DOM, PATCH or GET responses, then clears it; checks Stripe secret configured/not-configured state; creates a non-platform admin and verifies 403 and tab fallback; restores hold minutes to 30 and login attempts to 5 (clear-on-env). Captured in `desktop-27-platform-settings.png` and `mobile-390-12-platform-settings.png`.
    - Forgot-password generic response and validation, plus reset-password missing and invalid token states.
    - Demo-mode pass on a second Vite server (`VITE_DEMO_MODE=true`, port 5174) verifying the role switcher, demo guide, demo role cards and admin reset control.
-   - Mobile checks at 390x844 and 360x800 across guest, customer, retailer and admin routes: no horizontal overflow, 44px tap targets on key screens, drawer open and Escape close with focus return, customer bottom navigation, sticky mobile actions on offer detail and reservation, and mobile ledger cards.
+   - Mobile checks at 390x844 and 360x800 across guest, customer, retailer and admin routes (including `/admin?tab=settings`): no horizontal overflow, 44px tap targets on key screens, drawer open and Escape close with focus return, customer bottom navigation, sticky mobile actions on offer detail and reservation, and mobile ledger cards.
 5. Removes its temporary CSV, stops every server and browser process it started in a `finally` block (including on failure), and verifies its own ports are free.
 6. Writes `e2e-report.md`, `e2e-report.json` and screenshots under `ai_support_docs/09-artifacts/walkthrough/`. Old walkthrough PNGs in that folder are cleared at the start of each run.
 
@@ -53,7 +54,9 @@ The demo Vite server is started with `--bypass-lock` because Vite 8 otherwise re
 - Test lots created by the walkthrough (`E2E ...` names/SKUs) are deactivated before the run ends, and a best-effort API cleanup runs on failure.
 - The admin-only API demo reset restores seed stock, clears reservations, resets the next reference to `FF-10245`, and zeroes commission metrics.
 - Demo reset does not delete registered validation customers or soft-deleted non-seed lots. The walkthrough reports its inactive test lots as a known residual and leaves them hidden from shopper search.
-- The report notes expected non-2xx responses (guest `/api/auth/refresh` 401, wrong-password 401, invalid pickup code 404, invalid reset token 400) separately from the zero console-error assertion.
+- Platform settings are restored to the seeded defaults (30 hold minutes, 5 login attempts) and the synthetic SMTP secret override is cleared. Setting a non-secret field back to its environment default clears the stored override and records a `cleared` audit row, so the panel no longer keeps stale `Saved in panel` markers. The validation non-platform admin account is suspended after the run. The platform settings audit history keeps the update and clear entries during the run; the local dummy DB was reset clean after the final run (0 `platform_settings` rows, 0 `platform_setting_audit` rows).
+- The synthetic SMTP fixture and validation passwords live only in the local script fixtures and are never written to reports or guides.
+- The report notes expected browser non-2xx responses (guest `/api/auth/refresh` 401, wrong-password 401, invalid pickup code 404, invalid reset token 400) separately from the zero console-error assertion. Non-platform admin 403 checks for `/api/admin/platform-settings` are API-level checks in the run.
 
 ## Outputs
 
@@ -61,7 +64,7 @@ The demo Vite server is started with `--bypass-lock` because Vite 8 otherwise re
 ai_support_docs/09-artifacts/walkthrough/
   e2e-report.md
   e2e-report.json
-  screenshots/        (43 PNG files: desktop production, demo-mode pass, mobile 390 and 360)
+  screenshots/        (45 PNG files: desktop production, demo-mode pass, mobile 390 and 360)
 ```
 
 Guide: [walkthrough-guide.md](../ai_support_docs/09-artifacts/walkthrough/walkthrough-guide.md) and [walkthrough-guide-admin-and-api.md](../ai_support_docs/09-artifacts/walkthrough/walkthrough-guide-admin-and-api.md).

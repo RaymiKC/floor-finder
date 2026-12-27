@@ -15,6 +15,8 @@ import type {
   OfferQuote,
   OfferSummary,
   PayReservationResponse,
+  PlatformSettings,
+  PlatformSettingsUpdatePayload,
   ProfileUpdatePayload,
   RegisterPayload,
   Reservation,
@@ -434,6 +436,14 @@ export const api = {
     }),
 
   getAdminOverview: () => request<AdminOverview>('/admin/overview'),
+
+  getPlatformSettings: () => request<PlatformSettings>('/admin/platform-settings'),
+
+  updatePlatformSettings: (payload: PlatformSettingsUpdatePayload) =>
+    request<PlatformSettings>('/admin/platform-settings', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   listAdminStores: () =>
     request<StoreOut[] | { stores?: StoreOut[] }>('/admin/stores').then((data) =>

@@ -50,6 +50,8 @@ def test_fresh_database_alembic_upgrade_head_and_downgrade():
             "demo_sequences",
             "flooring_lots",
             "password_reset_tokens",
+            "platform_setting_audit",
+            "platform_settings",
             "refresh_tokens",
             "reservations",
             "store_locations",

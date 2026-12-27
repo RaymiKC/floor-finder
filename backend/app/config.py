@@ -1,3 +1,4 @@
+import threading
 from functools import lru_cache
 from urllib.parse import urlparse
 
@@ -176,6 +177,45 @@ def validate_security_settings(settings: Settings) -> None:
         )
 
 
-@lru_cache
+_runtime_overrides: dict[str, object] = {}
+_settings_lock = threading.RLock()
+
+
+@lru_cache(maxsize=1)
+def _cached_settings() -> Settings:
+    base = Settings()
+    if _runtime_overrides:
+        return base.model_copy(update=_runtime_overrides)
+    return base
+
+
+def _clear_settings_cache() -> None:
+    with _settings_lock:
+        _cached_settings.cache_clear()
+
+
 def get_settings() -> Settings:
-    return Settings()
+    with _settings_lock:
+        return _cached_settings()
+
+
+get_settings.cache_clear = _clear_settings_cache  # type: ignore[attr-defined]
+
+
+def set_runtime_overrides(overrides: dict[str, object]) -> None:
+    global _runtime_overrides
+    with _settings_lock:
+        _runtime_overrides = dict(overrides)
+        _cached_settings.cache_clear()
+
+
+def clear_runtime_overrides() -> None:
+    with _settings_lock:
+        global _runtime_overrides
+        _runtime_overrides = {}
+        _cached_settings.cache_clear()
+
+
+def get_runtime_override_keys() -> set[str]:
+    with _settings_lock:
+        return set(_runtime_overrides)

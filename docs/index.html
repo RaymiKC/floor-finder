@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1f4d3c">
   <link rel="canonical" href="https://raymikc.github.io/floor-finder/">
   <meta property="og:title" content="FloorFinder — Local flooring deals, reserved online">
-  <meta property="og:description" content="A production-ready React + FastAPI + PostgreSQL marketplace with Stripe Checkout, rotating refresh-cookie auth, verified pickup codes, retailer catalogue tools, and a 236-check Playwright walkthrough.">
+  <meta property="og:description" content="A production-ready React + FastAPI + PostgreSQL marketplace with Stripe Checkout, rotating refresh-cookie auth, verified pickup codes, retailer catalogue tools, platform-admin settings, and a 290-check Playwright walkthrough.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://raymikc.github.io/floor-finder/">
   <meta property="og:image" content="https://raymikc.github.io/floor-finder/screenshots/customer-offers.png">
@@ -70,7 +70,7 @@
 
           <div class="hero-stats" aria-label="Verified production checks">
             <div class="stat">
-              <strong>106</strong>
+              <strong>112</strong>
               <span>backend tests</span>
             </div>
             <div class="stat">
@@ -78,7 +78,7 @@
               <span>MCP tests</span>
             </div>
             <div class="stat">
-              <strong>236</strong>
+              <strong>290</strong>
               <span>Playwright checks</span>
             </div>
             <div class="stat">
@@ -170,12 +170,13 @@
             </div>
             <div class="workspace-card__body">
               <h3>Run the marketplace from one workspace.</h3>
-              <p>Overview, Stores, Accounts, and Ledger tabs give operators the full picture: metrics, store and account management, CSV exports, and refunds.</p>
+              <p>Overview, Stores, Accounts, and Ledger tabs give operators the full picture, plus a platform-admin-only Platform settings tab for runtime configuration.</p>
               <ul class="check-list">
                 <li>Metrics for reservations, active holds, completed sales, commission earned, and pending commission</li>
-                <li>Create and edit stores; create retailer and admin accounts with self and last-admin guards</li>
+                <li>Create and edit stores; create retailer and admin accounts with self and last-admin guards; platform admins can grant the Platform admin flag</li>
                 <li>Filter the ledger by status, payment, or store; export CSV with formula neutralization</li>
                 <li>Refund paid or late-paid holds; commission is earned once on completion; demo reset only when demo data is seeded</li>
+                <li><strong>Platform administrator settings:</strong> encrypted write-only Stripe and SMTP secrets, payment/email/reservation-hold/rate-limit controls, clear-on-env overrides, degraded-safe fallback, audit history, and platform-admin-only access</li>
               </ul>
             </div>
           </article>
@@ -265,8 +266,8 @@
             <p>Add, edit, deactivate, and CSV-import lots with held-stock protection, sold-out handling, active-hold checks, and a store-scoped pickup queue.</p>
           </article>
           <article class="security-card reveal">
-            <h3>Admin operations</h3>
-            <p>Overview metrics, store and account management, ledger filters, formula-safe CSV export, and refunds for paid or late-paid reservations.</p>
+            <h3>Admin and platform settings</h3>
+            <p>Overview metrics, store and account management, ledger filters, formula-safe CSV export, and refunds for paid or late-paid reservations. Platform administrators get a lock-serialized, validated settings tab for payments, email, hold timing, rate limits, logging, write-only encrypted secrets, clear-on-env overrides, whole-set environment fallback with <code>ignored_keys</code>/degraded <code>409</code>, and audit history.</p>
           </article>
           <article class="security-card reveal">
             <h3>Public trust and mobile</h3>
@@ -295,7 +296,7 @@
           <button class="filter-btn" type="button" data-filter="retailer" aria-pressed="false">Retailer</button>
           <button class="filter-btn" type="button" data-filter="admin" aria-pressed="false">Admin</button>
         </div>
-        <p class="gallery-count" data-gallery-count aria-live="polite">Showing 23 of 23 desktop screenshots</p>
+        <p class="gallery-count" data-gallery-count aria-live="polite">Showing 24 of 24 desktop screenshots</p>
 
         <div class="gallery-grid">
           <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-home.png" data-caption="Customer home — local search entry point with pickup city, flooring type, project area, and waste allowance.">
@@ -412,6 +413,11 @@
             <div class="shot__frame"><img src="screenshots/admin-ledger.png" width="1440" height="1000" loading="lazy" alt="Admin ledger tab with filters and commission data"></div>
             <figcaption class="shot__caption"><div><strong>Admin ledger</strong><span>Filters, CSV export, and refunds.</span></div><span class="shot__badge">Admin</span></figcaption>
           </figure>
+
+          <figure class="shot reveal" data-category="admin" data-lightbox data-full="screenshots/platform-settings.png" data-caption="Platform settings — platform-admin-only controls for payments, reservation holds, email notifications, rate limits, logging, write-only secret status, and audit history.">
+            <div class="shot__frame"><img src="screenshots/platform-settings.png" width="1440" height="2858" loading="lazy" alt="Admin platform settings panel with payments, reservation holds, email notifications, rate limits, logging, and audit history"></div>
+            <figcaption class="shot__caption"><div><strong>Platform administrator settings</strong><span>Encrypted write-only secrets, runtime controls, and audit history.</span></div><span class="shot__badge">Admin</span></figcaption>
+          </figure>
         </div>
 
         <div class="mobile-block">
@@ -468,6 +474,10 @@
               <img src="screenshots/mobile-admin-ledger.png" width="390" height="1552" loading="lazy" alt="Mobile admin ledger screen">
               <span>Admin ledger</span>
             </div>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-platform-settings.png" data-caption="Mobile — platform settings panel with write-only secret states, runtime controls, degraded-safe warnings, and audit history.">
+              <img src="screenshots/mobile-platform-settings.png" width="390" height="4883" loading="lazy" alt="Mobile platform settings panel for platform administrators">
+              <span>Platform settings</span>
+            </div>
             <div class="phone reveal" data-lightbox data-full="screenshots/mobile-360-home.png" data-caption="360 px — smallest tested viewport with no horizontal overflow.">
               <img src="screenshots/mobile-360-home.png" width="360" height="800" loading="lazy" alt="FloorFinder home at 360 pixels wide">
               <span>360 px home</span>
@@ -482,7 +492,7 @@
         <div class="section-head reveal">
           <p class="eyebrow">Production hardening verified</p>
           <h2>Secure by design, <em>reviewed and remediated.</em></h2>
-          <p>Security review v2 closed with a final PASS and no open findings after remediation; code review v2 is accepted with follow-ups and no blockers. Every role check, store scope, pickup rule, and reservation owner is enforced on the API.</p>
+          <p>Security review v2 and platform settings security review v3 both closed with final PASS verdicts; code review v2 and platform settings code review v3 are accepted with follow-ups and no blockers (SF1-SF4 fixed). Step-up re-authentication for sensitive platform settings changes remains an accepted follow-up. Every role check, platform-admin check, store scope, pickup rule, and reservation owner is enforced on the API.</p>
         </div>
 
         <div class="security-grid">
@@ -534,7 +544,7 @@
             <p>The stdio MCP server wraps the same REST API with the caller's bearer token, has no database access, is read-only by default, redacts tokens, and opts into writes with <code>FLOORFINDER_MCP_ALLOW_WRITES=1</code>, including <code>confirm_sale</code> and <code>confirm_pickup</code>.</p>
           </article>
         </div>
-        <p class="note-line reveal">Accepted limitations are documented honestly in the README and developer docs: Stripe and SMTP calls can run inside DB transactions or request threads, rate limiting is in-memory per API process, registration returns 409 for existing emails, and access tokens remain valid until their short expiry. Live Stripe and SMTP credentials are operator-supplied and are not stored in the repository.</p>
+        <p class="note-line reveal">Accepted limitations are documented honestly in the README and developer docs: Stripe and SMTP calls can run inside DB transactions or request threads, rate limiting is in-memory per API process, registration returns 409 for existing emails, and access tokens remain valid until their short expiry. Platform settings require an admin with the platform-admin flag; provider secrets are write-only, encrypted at rest, excluded from audit history, and omitted from validation error details; runtime overrides apply immediately on the single API instance; if any stored row fails to decrypt or parse, all overrides fall back to environment defaults and PATCH is blocked until ignored keys are repaired or cleared. Step-up re-authentication is accepted follow-up KI-049. Live Stripe and SMTP credentials are operator-supplied and are not stored in the repository.</p>
       </div>
     </section>
 
@@ -605,14 +615,14 @@
         <div class="section-head reveal">
           <p class="eyebrow">Verified end to end</p>
           <h2>Automated checks back <em>every claim.</em></h2>
-          <p>Final verified run: backend tests against PostgreSQL 17, MCP unit and stdio tests, the production Playwright walkthrough, and a live MCP smoke against a running API. Run them yourself from the README.</p>
+          <p>Final verified run: 112 backend tests against PostgreSQL 17 (including platform settings, corrupt-row fallback, and degraded-state coverage), 136 MCP tests, 290/290 production Playwright checks with 45 screenshots, and 19/19 live MCP checks against a running API. Run the suites yourself from the README.</p>
         </div>
 
         <div class="proof-grid">
           <article class="proof-card reveal">
-            <strong>106</strong>
+            <strong>112</strong>
             <span>Backend tests</span>
-            <p>Pricing, search, reservations, Stripe webhooks, pickup codes, retailer catalogue and CSV import, admin exports/refunds, auth, RBAC, store scoping, rate limits, notifications, and config validation.</p>
+            <p>Pricing, search, reservations, Stripe webhooks, pickup codes, retailer catalogue and CSV import, platform-admin settings, encrypted secrets, degraded fallback, audit, admin exports/refunds, auth, RBAC, store scoping, rate limits, notifications, and config validation.</p>
           </article>
           <article class="proof-card reveal">
             <strong>136</strong>
@@ -625,9 +635,9 @@
             <p>Live smoke against the running API as guest, customer, retailer, and admin, including read tools, reservation writes, stock updates, and pickup confirmation.</p>
           </article>
           <article class="proof-card reveal">
-            <strong>236/236</strong>
+            <strong>290/290</strong>
             <span>Playwright checks</span>
-            <p>Production and demo-mode browser runs covering public pages, auth and password reset, payment states, pickup codes, retailer catalogue/CSV, admin tabs, desktop and mobile, with zero browser console errors.</p>
+            <p>Production and demo-mode browser runs covering public pages, auth and password reset, payment states, pickup codes, retailer catalogue/CSV, admin tabs, platform settings, desktop and mobile, with zero unexpected console/page errors and 45 screenshots.</p>
           </article>
         </div>
 
@@ -665,7 +675,7 @@ Ready:   http://localhost:8000/api/ready</code></pre>
           <div class="demo-accounts__row">
             <span>Customer <code>shopper@floorfinder.demo</code></span>
             <span>Retailer <code>retailer@floorfinder.demo</code></span>
-            <span>Admin <code>admin@floorfinder.demo</code></span>
+            <span>Admin (platform admin) <code>admin@floorfinder.demo</code></span>
             <span>Password: see README demo accounts</span>
           </div>
         </div>
@@ -693,7 +703,7 @@ Ready:   http://localhost:8000/api/ready</code></pre>
           </a>
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/walkthrough/e2e-report.md" target="_blank" rel="noopener">
             <strong>Final E2E report</strong>
-            <span>236/236 Playwright checks passed across production and demo-mode runs, with 43 walkthrough screenshots.</span>
+            <span>290/290 Playwright checks passed across production and demo-mode runs, with 45 walkthrough screenshots.</span>
             <em>Read E2E report →</em>
           </a>
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/05-architecture/api-contract.md" target="_blank" rel="noopener">
@@ -701,14 +711,14 @@ Ready:   http://localhost:8000/api/ready</code></pre>
             <span>Endpoints, roles, scopes, request and response shapes, errors, webhook rules, and OpenAPI details.</span>
             <em>Read API contract →</em>
           </a>
-          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/security-review-v2.md" target="_blank" rel="noopener">
-            <strong>Security review v2</strong>
-            <span>Independent production review, remediation evidence, final PASS verdict, and accepted risks.</span>
+          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/security-review-v3-platform-settings.md" target="_blank" rel="noopener">
+            <strong>Security review v3</strong>
+            <span>Platform settings review final PASS, all 3 LOW findings addressed, baseline v2 review, remediation evidence, and accepted risks.</span>
             <em>Read security review →</em>
           </a>
-          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/code-review-v2.md" target="_blank" rel="noopener">
-            <strong>Code review v2</strong>
-            <span>Production code review findings, fixed blockers, accepted follow-ups, and final verdict.</span>
+          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/code-review-v3-platform-settings.md" target="_blank" rel="noopener">
+            <strong>Code review v3</strong>
+            <span>Platform settings review accepted with SF1-SF4 fixed, baseline v2 review, remediation record, and accepted follow-ups.</span>
             <em>Read code review →</em>
           </a>
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/INDEX.md" target="_blank" rel="noopener">

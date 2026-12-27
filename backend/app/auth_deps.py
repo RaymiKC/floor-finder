@@ -38,6 +38,17 @@ def get_current_user(
     return user
 
 
+def require_platform_admin(
+    user: models.User = Depends(get_current_user),
+) -> models.User:
+    if user.role != "admin" or not user.is_platform_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Platform administrator access is required.",
+        )
+    return user
+
+
 def require_role(*allowed_roles: str) -> Callable[..., models.User]:
     def dependency(user: models.User = Depends(get_current_user)) -> models.User:
         if user.role not in allowed_roles:

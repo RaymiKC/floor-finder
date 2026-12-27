@@ -114,11 +114,11 @@ $COMPOSE logs --tail=100 api
 
 `config --quiet` only checks Compose interpolation. The API container then validates settings at startup and exits if a placeholder secret, missing Stripe key, non-HTTPS `FRONTEND_URL`, wildcard CORS origin, demo seeding, or SMTP without STARTTLS is detected.
 
-The production backend image entrypoint applies `alembic upgrade head` before uvicorn starts. If migrations did not run on start, run `$COMPOSE run --rm api alembic upgrade head` once before serving traffic. The backend container runs as the non-root `floorfinder` user.
+The production backend image entrypoint applies `alembic upgrade head` before uvicorn starts. If migrations did not run on start, run `$COMPOSE run --rm api alembic upgrade head` once before serving traffic. `alembic upgrade head` applies both `0001_initial_schema` and `0002_platform_settings`; revision `0002_platform_settings` adds `users.is_platform_admin`, `platform_settings`, and `platform_setting_audit`, and promotes active existing admin rows to platform administrators. Confirm `$COMPOSE exec api alembic current` shows `0002_platform_settings` after the upgrade. The backend container runs as the non-root `floorfinder` user.
 
 ## Bootstrap admin
 
-Run once after the stack is healthy. The script reads `BOOTSTRAP_ADMIN_*` and is idempotent. Demo accounts do not exist in production; create stores and retailer accounts via the admin screens.
+Run once after the stack is healthy. The script reads `BOOTSTRAP_ADMIN_*` and is idempotent. It creates or promotes an active admin account and sets `is_platform_admin=true`, so the bootstrap account can open Admin > Platform settings. Demo accounts do not exist in production; create stores and retailer accounts via the admin screens. Regular admin accounts created later default to `is_platform_admin=false`; only a platform administrator can grant or change the flag.
 
 ```bash
 read -rsp "Bootstrap admin password: " BOOTSTRAP_ADMIN_PASSWORD; echo
@@ -131,6 +131,29 @@ unset BOOTSTRAP_ADMIN_PASSWORD
 ```
 
 Remove any `BOOTSTRAP_ADMIN_PASSWORD` from `.env.production` afterward.
+
+## Platform settings panel (runtime configuration)
+
+Admin > Platform settings is visible only to admin accounts with `is_platform_admin=true` and backed by `GET` and `PATCH /api/admin/platform-settings` (dependency `require_platform_admin`; regular admins and other roles receive 403). Active admin rows are promoted by migration `0002_platform_settings`; the bootstrap admin and demo admin seed are platform admins; regular admins default to false. A platform admin cannot remove their own platform-admin flag, only an active admin can hold the flag, the last active platform administrator cannot be removed or deactivated (defensive invariant), and a regular admin cannot modify, reset, deactivate, or demote a platform-admin account (`403 platform_admin_protected`). The Accounts tab shows the Platform admin badge and a checkbox for platform admins.
+
+Editable runtime settings:
+
+- **Payments:** `payments_provider` (`manual` or `stripe`), `frontend_url`, and write-only `stripe_secret_key` and `stripe_webhook_secret`.
+- **Reservation holds:** `reservation_hold_minutes` (30-1440).
+- **Email notifications:** `smtp_host`, `smtp_port` (1-65535), `smtp_username`, write-only `smtp_password`, `smtp_from`, and `smtp_starttls`.
+- **Rate limits and logging:** `login_max_attempts` (1-50), `login_ip_max_attempts` (1-500), `login_window_seconds` (60-86400), `register_max_attempts` (1-100), `register_window_seconds` (60-86400), `password_reset_max_attempts` (1-100), `password_reset_window_seconds` (60-86400), and `log_level` (`DEBUG`, `INFO`, `WARNING`, `ERROR`).
+
+Behavior and guardrails:
+
+- Every save is validated with the same fail-closed `validate_security_settings` check used at startup. Production and staging still require `payments_provider=stripe`, non-placeholder Stripe secrets, HTTPS `frontend_url`, and `smtp_starttls=true` when an SMTP host is set. In production or staging, a panel `frontend_url` update must match an allowed `CORS_ORIGINS` origin (after trimming trailing slashes); update `CORS_ORIGINS` in deployment config first if the public URL changes. Unknown fields are rejected; `frontend_url` strips surrounding whitespace/trailing slashes and rejects embedded whitespace or line breaks; blank/whitespace-only secrets are treated as unset. A conflicting request that updates and clears the same secret is rejected (`422 conflicting_update`); invalid configuration returns `422 invalid_configuration`.
+- Setting a non-secret field back to its environment value clears the stored override (`cleared` audit action). Comparisons normalize provider case, URL trailing slash, log-level case, text whitespace, and numeric types.
+- Provider secrets are write-only and encrypted at rest with a Fernet key derived from `JWT_SECRET_KEY` using domain-separated SHA-256. The API returns only `configured` and `overridden` states, never secret values. `clear_secrets` deletes a stored override so the environment value applies again. Audit rows record only key, action (`updated` or `cleared`), actor id/email, and timestamp; no values are stored in audit history.
+- Runtime overrides are persisted in `platform_settings` and loaded into process-wide effective settings at API startup. Saves are serialized with an update lock, apply immediately in-process on this single-instance deployment, and update the log level; settings cache reads and updates are lock-protected, and PATCH re-validates the effective settings after commit. Other API instances are not notified; on a multi-instance rollout, restart or roll out the API instances (or add a shared reload mechanism later). Overrides are not written back to `.env.production`.
+- Validation errors strip submitted input values (`input` is omitted from validation error details) so over-limit or malformed secret values are not echoed in 422 responses. Unknown fields are rejected.
+- Environment-managed settings that are intentionally not editable in the panel: `DATABASE_URL`, `JWT_SECRET_KEY`, `ENVIRONMENT`, `SEED_DEMO_DATA`, `CORS_ORIGINS`, and `TRUSTED_PROXY_IPS`. Keep these in `.env.production` (or your secret manager) and restart after changing them.
+- **JWT rotation and corrupt-row fallback:** stored provider secrets are encrypted with a key derived from `JWT_SECRET_KEY`. If any stored row cannot be decrypted or parsed (for example after rotating `JWT_SECRET_KEY` or a corrupted row), all stored overrides fall back to environment defaults for safety. GET reports the failing keys in `ignored_keys`, shows empty applied `overridden_keys`, and the panel displays a degraded warning; PATCH returns `409 platform_settings_degraded` unless the request repairs or clears every ignored key. Re-enter ignored secrets or clear their stored overrides in one maintenance step, then save/restart.
+- Demo reset restores seeded stock, reservations, and the reference sequence only; it does not clear platform settings overrides or platform setting audit rows.
+- Secret values must still be supplied by the operator; the panel does not provide live Stripe or SMTP credentials. The audit API returns the last 50 entries (the UI displays the recent 20). There is no general admin/retailer audit log beyond platform setting changes.
 
 ## Stripe webhook setup
 
@@ -213,7 +236,8 @@ Use `$COMPOSE logs -f api web db` and `$COMPOSE logs --tail=200 api`.
 | Payments | `PAYMENTS_PROVIDER=manual` | `PAYMENTS_PROVIDER=stripe` required |
 | CORS | localhost origins | HTTPS `FRONTEND_URL` only |
 | TLS | HTTP on localhost | HTTPS reverse proxy required; HSTS at the proxy |
-| Admin | seeded demo accounts | one-time bootstrap admin script |
+| Admin | seeded demo accounts | one-time bootstrap admin script (platform admin) |
+| Runtime settings | seeded defaults; demo admin can open Platform settings | environment defaults plus platform-admin panel overrides (`DATABASE_URL`, JWT secret, environment, seed flag, CORS, trusted proxies stay env-managed) |
 | API docs | enabled | disabled |
 | Email | logged fallback | SMTP with verified STARTTLS or logged fallback |
 | Frontend build | `VITE_DEMO_MODE=true` demo UI | `VITE_DEMO_MODE=false` production UI |
@@ -230,4 +254,5 @@ Use `$COMPOSE logs -f api web db` and `$COMPOSE logs --tail=200 api`.
 - **Container and proxy hardening:** The web Nginx image runs with the default root master process and has no Compose healthcheck. HSTS is expected at the TLS edge. `TRUSTED_PROXY_IPS` trusts the Docker bridge range by default; narrow it when other containers or networks share the host.
 - **Single-host deployment:** Compose on one host has no high availability or automatic failover. Backups are documented but not scheduled, and restores should be tested.
 - **PostgreSQL only:** SQLite is unsupported. Alembic migrations are forward-only in this release.
+- **Platform settings:** Editable runtime overrides are DB-backed but loaded into API process memory: they apply immediately on one API instance, and multi-instance deployments need a restart/rollout or a future shared reload. If any stored row cannot be decrypted or parsed (including after rotating `JWT_SECRET_KEY`), all stored overrides fall back to environment defaults, `ignored_keys` reports the failing keys, and PATCH is blocked (`409 platform_settings_degraded`) until affected keys are re-entered or cleared. The audit trail covers platform setting keys/actions/actors/times only (last 50 entries; UI shows 20), is not part of demo reset, and is not a general admin audit log. Database URL, JWT secret, environment, demo seed flag, CORS origins, and trusted proxy IPs remain environment-managed and require a restart. Sensitive changes rely on the platform-admin account role; step-up re-authentication is an accepted follow-up (KI-049).
 - **Live integrations:** Run a Stripe test-mode reservation end to end and one SMTP email before launch; automated tests use mocked Stripe and a fake SMTP server.

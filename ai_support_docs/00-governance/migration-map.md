@@ -23,7 +23,7 @@ How existing FloorFinder knowledge maps into this ICM tree.
 | `docs/screenshots/` | [09-artifacts/README.md](../09-artifacts/README.md) | Baseline screenshots remain in place; new evidence goes in `09-artifacts/` |
 | `backend/app/seed_data.py` | [04-project-context/demo-data.md](../04-project-context/demo-data.md) | Seed values summarized without secrets |
 | `backend/app/models.py` and `schemas.py` | [05-architecture/data-model.md](../05-architecture/data-model.md) | Field-level detail links to code |
-| `backend/tests/` | [07-memory/current-state.md](../07-memory/current-state.md) | Verified coverage; current suite is 106 tests (Overseer updates current-state) |
+| `backend/tests/` | [07-memory/current-state.md](../07-memory/current-state.md) | Verified coverage; current suite is 112 tests including platform settings (Overseer updates current-state) |
 | `docker-compose.yml`, `.env.example` | [05-architecture/system-overview.md](../05-architecture/system-overview.md) | Env var names only, no values that are secret |
 | Phase brief (auth, dummy DB, MCP, Playwright, overseer) | `05-architecture/`, `03-skills/`, `06-workflows/` | Verified and closed; board archived at [11-archive/2026-12-26-auth-mcp-icm-walkthrough.md](../11-archive/2026-12-26-auth-mcp-icm-walkthrough.md) |
 

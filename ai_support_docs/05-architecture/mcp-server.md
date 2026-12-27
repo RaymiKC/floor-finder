@@ -88,6 +88,7 @@ Login and registration are not MCP tools in this snapshot. Clients obtain a toke
 - [x] Local run instructions use variable names only; `mcp_server/README.md` uses a form-encoded login example.
 - [x] Recorded call evidence filed under `09-artifacts/walkthrough/` (`mcp-integration-report.md` and `.json`), refreshed 2026-12-27T01:33:55Z with PASSED 19/19.
 - [x] Security review completed for the adapter; production security review v2 verified MCP pickup-code tools and authorization. Remaining accepted limitations are tracked in [known-issues.md](../07-memory/known-issues.md).
+- [x] Platform settings endpoints (`GET/PATCH /api/admin/platform-settings`) are not exposed as MCP tools; provider secrets and audit access remain admin UI/API only ([ADR-0007](decisions/ADR-0007-platform-settings.md)).
 
 ## Evidence and links
 

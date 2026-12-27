@@ -9,6 +9,7 @@ import {
   Plus,
   ReceiptText,
   RefreshCw,
+  Settings2,
   Store,
   UserRound,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, LoadingState } from '../components/AsyncState';
 import { Modal } from '../components/Modal';
 import { PasswordChecklist, passwordIsValid } from '../components/PasswordChecklist';
+import { PlatformSettingsPanel } from '../components/PlatformSettingsPanel';
 import { PaymentBadge, RoleBadge, StatusBadge } from '../components/StatusBadge';
 import { api, getErrorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -45,7 +47,7 @@ import type {
   UserRole,
 } from '../types';
 
-type AdminTab = 'overview' | 'stores' | 'accounts' | 'ledger';
+type AdminTab = 'overview' | 'stores' | 'accounts' | 'ledger' | 'settings';
 
 const TABS: Array<{ id: AdminTab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -120,6 +122,7 @@ interface UserFormState {
   role: UserRole;
   location_id: string;
   is_active: boolean;
+  is_platform_admin: boolean;
 }
 
 type UserFormErrors = Partial<Record<keyof UserFormState, string>>;
@@ -132,6 +135,7 @@ const EMPTY_USER_FORM: UserFormState = {
   role: 'retailer',
   location_id: '',
   is_active: true,
+  is_platform_admin: false,
 };
 
 const USER_FIELD_IDS: Record<keyof UserFormState, string> = {
@@ -142,10 +146,17 @@ const USER_FIELD_IDS: Record<keyof UserFormState, string> = {
   role: 'admin-user-role',
   location_id: 'admin-user-location',
   is_active: 'admin-user-active',
+  is_platform_admin: 'admin-user-platform',
 };
 
 function parseAdminTab(value: string | null, hasRef: boolean): AdminTab {
-  if (value === 'stores' || value === 'accounts' || value === 'ledger' || value === 'overview') {
+  if (
+    value === 'stores' ||
+    value === 'accounts' ||
+    value === 'ledger' ||
+    value === 'overview' ||
+    value === 'settings'
+  ) {
     return value;
   }
   return hasRef ? 'ledger' : 'overview';
@@ -163,7 +174,16 @@ export function AdminPage() {
   const { user: currentUser, refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const refParam = searchParams.get('ref');
-  const tab = parseAdminTab(searchParams.get('tab'), Boolean(refParam));
+  const requestedTab = parseAdminTab(searchParams.get('tab'), Boolean(refParam));
+  const tab: AdminTab =
+    requestedTab === 'settings' && !currentUser?.is_platform_admin
+      ? refParam
+        ? 'ledger'
+        : 'overview'
+      : requestedTab;
+  const tabs: Array<{ id: AdminTab; label: string }> = currentUser?.is_platform_admin
+    ? [...TABS, { id: 'settings', label: 'Platform settings' }]
+    : TABS;
   const statusFilter = searchParams.get('status') ?? '';
   const paymentFilter = searchParams.get('payment_status') ?? '';
   const locationFilter = searchParams.get('location_id') ?? '';
@@ -573,6 +593,7 @@ export function AdminPage() {
       ...EMPTY_USER_FORM,
       role: 'retailer',
       location_id: stores[0] ? String(stores[0].id) : '',
+      is_platform_admin: false,
     });
     setUserErrors({});
     setUserFormError(null);
@@ -588,6 +609,7 @@ export function AdminPage() {
       role: target.role,
       location_id: target.location?.id ? String(target.location.id) : '',
       is_active: target.is_active,
+      is_platform_admin: Boolean(target.is_platform_admin),
     });
     setUserErrors({});
     setUserFormError(null);
@@ -630,6 +652,9 @@ export function AdminPage() {
     if (userForm.role === 'retailer' && !userForm.location_id) {
       errors.location_id = 'Choose the store this retailer is assigned to.';
     }
+    if (userForm.is_platform_admin && userForm.role !== 'admin') {
+      errors.role = 'Platform administrator access requires the admin role.';
+    }
     return errors;
   }
 
@@ -663,6 +688,8 @@ export function AdminPage() {
           password: userForm.password,
           role: userForm.role as AdminCreatableRole,
           location_id: userForm.role === 'retailer' ? Number(userForm.location_id) : null,
+          is_platform_admin:
+            userForm.role === 'admin' && userForm.is_platform_admin,
         };
         const created = await api.createAdminUser(payload);
         notify(`${created.full_name} added as ${created.role}.`, 'success');
@@ -681,6 +708,10 @@ export function AdminPage() {
           is_active: nextActive,
           location_id: nextRole === 'retailer' ? Number(userForm.location_id) : null,
         };
+        if (currentUser?.is_platform_admin && !editingSelf) {
+          payload.is_platform_admin =
+            nextRole === 'admin' && userForm.is_platform_admin;
+        }
         const updated = await api.updateAdminUser(original.id, payload);
         notify(`${updated.full_name} saved.`, 'success');
         if (editingSelf) await refreshUser();
@@ -775,13 +806,14 @@ export function AdminPage() {
       </div>
 
       <nav className="workspace-tabs" aria-label="Admin workspace">
-        {TABS.map((item) => (
+        {tabs.map((item) => (
           <Link
             key={item.id}
             to={tabPath(item.id)}
             className={cx('workspace-tab', tab === item.id && 'is-active')}
             aria-current={tab === item.id ? 'page' : undefined}
           >
+            {item.id === 'settings' && <Settings2 size={15} aria-hidden="true" />}
             {item.label}
             {item.id === 'stores' && stores.length > 0 && (
               <span className="workspace-tab__count">{stores.length}</span>
@@ -1372,6 +1404,10 @@ export function AdminPage() {
         </>
       )}
 
+      {tab === 'settings' && currentUser?.is_platform_admin && (
+        <PlatformSettingsPanel notify={notify} />
+      )}
+
       {tab === 'accounts' && (
         <>
           <div className="catalogue-toolbar">
@@ -1442,6 +1478,9 @@ export function AdminPage() {
                     </div>
                     <div className="admin-item-card__badges">
                       <RoleBadge role={account.role} />
+                      {account.is_platform_admin && (
+                        <span className="platform-badge">Platform admin</span>
+                      )}
                       <span
                         className={cx(
                           'account-status',
@@ -1479,6 +1518,12 @@ export function AdminPage() {
                       type="button"
                       className="btn btn--ghost btn--sm"
                       onClick={() => openEditUser(account)}
+                      disabled={
+                        account.role === 'admin' &&
+                        Boolean(account.is_platform_admin) &&
+                        account.id !== selfId &&
+                        !currentUser?.is_platform_admin
+                      }
                     >
                       <Pencil size={15} aria-hidden="true" />
                       Edit account
@@ -1487,6 +1532,12 @@ export function AdminPage() {
                       type="button"
                       className="btn btn--ghost btn--sm"
                       onClick={() => openPasswordReset(account)}
+                      disabled={
+                        account.role === 'admin' &&
+                        Boolean(account.is_platform_admin) &&
+                        account.id !== selfId &&
+                        !currentUser?.is_platform_admin
+                      }
                     >
                       Reset password
                     </button>
@@ -1848,7 +1899,18 @@ export function AdminPage() {
                 <select
                   id="admin-user-role"
                   value={userForm.role}
-                  onChange={(event) => setUserField('role', event.target.value as UserRole)}
+                  onChange={(event) => {
+                    const nextRole = event.target.value as UserRole;
+                    setUserForm((current) => ({
+                      ...current,
+                      role: nextRole,
+                      is_platform_admin:
+                        nextRole === 'admin' ? current.is_platform_admin : false,
+                    }));
+                    if (userErrors.role) {
+                      setUserErrors((current) => ({ ...current, role: undefined }));
+                    }
+                  }}
                   disabled={
                     userModal.mode === 'edit' &&
                     Boolean(userModal.user && isProtectedUser(userModal.user))
@@ -1882,6 +1944,32 @@ export function AdminPage() {
                   </p>
                 ) : null}
               </div>
+
+              {currentUser?.is_platform_admin && userForm.role === 'admin' && (
+                <div className="field field--checkbox">
+                  <label className="checkbox-field" htmlFor="admin-user-platform">
+                    <input
+                      id="admin-user-platform"
+                      type="checkbox"
+                      checked={userForm.is_platform_admin}
+                      onChange={(event) =>
+                        setUserField('is_platform_admin', event.target.checked)
+                      }
+                      disabled={
+                        userModal.mode === 'edit' &&
+                        Boolean(userModal.user && userModal.user.id === selfId)
+                      }
+                    />
+                    <span>Platform administrator (can change platform settings)</span>
+                  </label>
+                  <p className="field__hint">
+                    {userModal.mode === 'edit' &&
+                    userModal.user?.id === selfId
+                      ? 'You cannot remove your own platform administrator access.'
+                      : 'Only platform administrators can change payment, email, hold and limit settings.'}
+                  </p>
+                </div>
+              )}
 
               {userForm.role === 'retailer' && (
                 <div className="field">

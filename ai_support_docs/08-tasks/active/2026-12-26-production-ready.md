@@ -18,6 +18,8 @@
 | W-06 | Security review of auth, cookies, payments, webhook, pickup codes, CSV import, RBAC, admin controls, secrets, deployment config | Security specialist | `security-review` | done | `ai_support_docs/09-artifacts/reviews/security-review-v2.md` | No open critical or high findings; fixes verified |
 | W-07 | Code review of all production changes | Reviewer | `code-review` | done | `ai_support_docs/09-artifacts/reviews/code-review-v2.md` | No blockers; should-fix items fixed or tracked |
 | W-08 | Public docs and GitHub Pages refresh | Documentation specialist | `documentation-specialist` | done | `README.md`, `docs/**` | Site describes production app, screenshots updated, links valid |
+| W-09 | Platform administrator settings panel: platform-admin role flag, migration `0002_platform_settings`, encrypted runtime overrides, audit history, admin API/UI, validation/normalization, fallback/degraded handling, backend tests | Builder | `general-purpose` | in progress | `backend/**`, `frontend/**`, `e2e/**` | Backend and MCP suites pass; frontend build passes; platform setting tests cover role guards, encryption, validation, fallback/degraded state and conflict handling |
+| W-10 | Platform settings review remediation, browser walkthrough, documentation, memory and site refresh | Overseer with Security Specialist, Reviewer, Tester, Documentation Specialist | `security-review`, `code-review`, `tester`, `documentation-specialist` | in progress | `ai_support_docs/09-artifacts/reviews/**`, `ai_support_docs/09-artifacts/walkthrough/**`, docs, memory, site | Security review PASS with findings remediated; code review accepted with follow-ups resolved or tracked; e2e green with platform settings coverage; docs/site/memory match verified behavior |
 
 ## Dependencies
 
@@ -28,6 +30,8 @@ W-02, W-03 -> W-04 (compose and CI final checks)
 W-02, W-03 -> W-05
 W-02, W-03, W-04 -> W-06, W-07
 W-01 to W-07 -> W-08
+W-08 -> W-09
+W-09 -> W-10
 ```
 
 ## Gate plan
@@ -40,6 +44,8 @@ W-01 to W-07 -> W-08
 | W-06 | Sensitive | G7 |
 | W-07 | Standard | G3, G5 |
 | W-08 | Light | G1, G4, G6 |
+| W-09 | Sensitive (platform-admin RBAC, secrets, runtime configuration) | G1 to G7 |
+| W-10 | Standard | G1, G3, G4, G5, G6 |
 
 ## Overseer review log
 
@@ -54,6 +60,7 @@ W-01 to W-07 -> W-08
 | 2026-12-26 | W-05 | Overseer | accepted | Final Playwright run passed 236/236 checks with 0 unexpected console errors at 1440/390/360 px; 43 new screenshots; guides and e2e report refreshed; spawned servers stopped and ports free. Logout redirect race found by tester was fixed and the full run was green after the fix. |
 | 2026-12-26 | W-02/W-03/W-04 | Overseer | accepted | Backend suite 106 passed; MCP 136 passed; fresh local DB Alembic migration + seed verified; frontend build passes; production and local compose configs valid; production demo-mode default fixed; nginx proxy/CSP/log hardening applied. |
 | 2026-12-26 | W-08 | Overseer | accepted | README, DEPLOYMENT, ICM docs, memory, and GitHub Pages refreshed for production; site locally validated at 1440 and 390 px with 40 images loaded, 0 overflow, 0 console errors, 23 desktop/12 mobile gallery items, filters, lightbox, proposal tables; 700 doc links checked; 35 site screenshots. |
+| 2026-12-27 | W-09 | Overseer | in progress | Platform settings backend 112 passed; frontend build passes; security review v3 PASS (3 LOW findings addressed: locked/re-validated updates, 422 input stripping, tightened bounds plus production CORS-origin rule; step-up re-auth tracked); code review v3 accept with follow-ups, SF1-SF3 fixed and SF4 docs being finalised; e2e rerun in progress. |
 
 ## Escalation notes
 

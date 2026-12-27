@@ -1574,6 +1574,7 @@ def seed_if_needed(db: Session) -> None:
                         role=user_seed["role"],
                         location_id=location.id if location else None,
                         is_active=True,
+                        is_platform_admin=user_seed["role"] == "admin",
                     )
                 )
 

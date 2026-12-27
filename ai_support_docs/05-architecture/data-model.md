@@ -1,6 +1,6 @@
 # Data model
 
-SQLAlchemy 2 models in `backend/app/models.py`. Schema is owned by the Alembic baseline `backend/alembic/versions/0001_initial_schema.py` (revision `0001_initial_schema`). Production and staging start the API with `alembic upgrade head`; the local `init_db()` helper creates the same metadata for development and test startup. All entities below are `verified` on 2026-12-27 UTC by 106 tests including `test_migrations.py`, which applies the migration to a fresh database, checks column, index, and unique-constraint parity with the models, inserts rows, and downgrades to base.
+SQLAlchemy 2 models in `backend/app/models.py`. Schema is owned by Alembic migrations `backend/alembic/versions/0001_initial_schema.py` (baseline) and `0002_platform_settings.py`. Production and staging start the API with `alembic upgrade head`; the local `init_db()` helper creates the same metadata for development and test startup. All entities below are `verified` by 112 tests including `test_migrations.py`, which applies both migrations to a fresh database, checks column, index, and unique-constraint parity with the models, inserts rows, and downgrades to base.
 
 ## Entities
 
@@ -84,6 +84,7 @@ Indexes: `(lot_id, status)`, `(status, expires_at)`, plus FK indexes. `reference
 | role | string(20) | check in `customer`, `retailer`, `admin` |
 | location_id | FK `store_locations.id` nullable | on delete set null, set for retailer accounts |
 | is_active | boolean | inactive users cannot sign in and their refresh tokens are rejected |
+| is_platform_admin | boolean | default false, server default false; required with `role=admin` for `/api/admin/platform-settings`; active existing admins set true by migration `0002_platform_settings` (inactive admins are not promoted); bootstrap admin and demo admin seed set true; platform-admin accounts are protected from regular-admin edits (`403 platform_admin_protected`) |
 | created_at | timestamptz | |
 | updated_at | timestamptz | default now |
 
@@ -112,6 +113,11 @@ Index: `(user_id, family_id)`.
 | used_at | timestamptz nullable | set when used or superseded by a newer request |
 | created_at | timestamptz | |
 
+### PlatformSetting (`platform_settings`) and PlatformSettingAudit (`platform_setting_audit`)
+
+- `platform_settings`: `key` string(64) PK; `value` text nullable (Fernet ciphertext for secret keys); `is_secret` boolean (true for `stripe_secret_key`, `stripe_webhook_secret`, `smtp_password`); `updated_by_id` FK `users.id` nullable on delete set null; `updated_at` timestamptz default now. Rows override matching environment settings when loaded into process-wide effective settings. If any row fails to decrypt or parse, all stored overrides are ignored and effective values fall back to the environment set until ignored keys are repaired or cleared (`409 platform_settings_degraded` on PATCH). Setting a non-secret field back to its environment default deletes the row (clear-on-env).
+- `platform_setting_audit`: `id` integer PK; `key` string(64); `action` string(20) (`updated` or `cleared`); `changed_by_id` FK `users.id` nullable on delete set null; `changed_by_email` string(254) nullable; `changed_at` timestamptz default now with index `ix_platform_setting_audit_changed_at`. Append-only; stores no setting values.
+
 ### DemoSequence (`demo_sequences`)
 
 | Field | Type | Notes |
@@ -127,6 +133,8 @@ StoreLocation 1---* User (retailer only)
 User 1---* Reservation (customer_user_id, nullable)
 User 1---* RefreshToken
 User 1---* PasswordResetToken
+User 1---* PlatformSetting (updated_by_id, nullable)
+User 1---* PlatformSettingAudit (changed_by_id, nullable)
 DemoSequence (standalone counter)
 ```
 
@@ -160,21 +168,23 @@ Expiry is lazy: `expire_stale_reservations` moves `pending_payment` rows with `p
 ## Constraints and concurrency
 
 - Check constraints: non-negative on-hand and price, positive box coverage, positive reservation quantity, valid reservation status, valid payment status, valid payment provider, valid user role.
-- Unique constraints: reservation reference, pickup code, store slug, lot slug, `(location_id, sku)`, user email, refresh token hash, password reset token hash.
+- Unique constraints: reservation reference, pickup code, store slug, lot slug, `(location_id, sku)`, user email, refresh token hash, password reset token hash. `platform_settings.key` is the primary key so each runtime override is one row.
+- Platform settings: runtime overrides are row-locked through the shared write transaction on save; secret rows store Fernet ciphertext derived from `JWT_SECRET_KEY`, never plaintext. Audit rows are append-only with an index on `changed_at`. Demo reset does not delete `platform_settings` or `platform_setting_audit` rows.
 - Row locks (`SELECT ... FOR UPDATE`) on lot, reservation, refresh token, password reset token, and sequence during reservation create, pay, webhook handling, stock edits, sold-out, cancel/refund, pickup confirmation, catalogue updates, and reset-sensitive flows.
 - Reservation create and checkout failure roll back inside the shared write transaction; no sequence value is consumed and no reservation row remains when stock is insufficient or the payment provider errors.
-- Seed data lives in `backend/app/seed_data.py`. Values are summarized in [demo-data.md](../04-project-context/demo-data.md). `seed_if_needed` creates locations and lots only when the database has no locations and creates demo users only when there are no users; the sequence is created if missing.
+- Seed data lives in `backend/app/seed_data.py`. Values are summarized in [demo-data.md](../04-project-context/demo-data.md). `seed_if_needed` creates locations and lots only when the database has no locations and creates demo users only when there are no users; the sequence is created if missing. The seeded demo admin gets `is_platform_admin=true`; other seeded roles get false.
 - Tests use a separate database via `TEST_DATABASE_URL`, reset demo state between tests, and delete non-demo users and test rows before and after each test so the suite is re-runnable on the same database. CI applies `alembic upgrade head` to the PostgreSQL 17 service before running pytest.
 
 ## Migrations
 
 - Baseline revision `0001_initial_schema` creates `demo_sequences`, `store_locations`, `flooring_lots`, `users`, `password_reset_tokens`, `refresh_tokens`, and `reservations` with constraints and indexes. `backend/alembic/env.py` resolves `DATABASE_URL` from the environment, falling back to settings.
-- The backend Docker image runs `alembic upgrade head` before uvicorn. `backend/alembic/env.py` uses `compare_type=True`.
-- `test_migrations.py` is the migration check. Migrations are forward-only in this release per [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md); the baseline downgrade exists and is tested.
-- `backend/scripts/setup_database.py` creates the database when missing, calls `init_db()`, seeds, and prints counts only. `backend/scripts/bootstrap_admin.py` creates or promotes an active admin from `BOOTSTRAP_ADMIN_*` and is idempotent.
+- Revision `0002_platform_settings` (revises `0001_initial_schema`) adds `users.is_platform_admin` (boolean not null default false), sets active `role='admin'` rows (`is_active=true`) to true, creates `platform_settings` and `platform_setting_audit` with their foreign keys and `changed_at` index, and drops them in downgrade.
+- The backend Docker image runs `alembic upgrade head` before uvicorn, applying both revisions. `backend/alembic/env.py` uses `compare_type=True`.
+- `test_migrations.py` is the migration check and verifies both revisions, parity, and downgrade. Migrations are forward-only in production per [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md); downgrades exist and are tested.
+- `backend/scripts/setup_database.py` creates the database when missing, calls `init_db()`, seeds, and prints counts only. `backend/scripts/bootstrap_admin.py` creates or promotes an active admin with `is_platform_admin=true` from `BOOTSTRAP_ADMIN_*` and is idempotent.
 
 ## Known schema limits
 
 - SQLite is not supported; setup rejects non-PostgreSQL URLs and the schema relies on PostgreSQL types, constraints, and row locks.
 - `Reservation.customer_user_id` is nullable for legacy rows and set to null if a user is deleted. New authenticated reservations set it ([KI-009](../07-memory/known-issues.md)).
-- There is no audit-log table and no object-storage metadata table; store and lot images are URLs.
+- `platform_setting_audit` covers platform settings changes only (key, action, actor, time; no values). There is no general admin/retailer audit-log table and no object-storage metadata table; store and lot images are URLs. Rotating `JWT_SECRET_KEY` makes stored encrypted secret overrides unreadable; they are ignored as a whole set (environment fallback) until re-entered or cleared ([KI-044](../07-memory/known-issues.md)).

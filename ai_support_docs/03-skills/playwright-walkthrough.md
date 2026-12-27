@@ -8,7 +8,7 @@
 
 ## Status
 
-- `verified` 2026-12-27 UTC: production-flow walkthrough PASSED 236/236 checks with 43 screenshots in [e2e-report.md](../09-artifacts/walkthrough/e2e-report.md) (generated 2026-12-27T01:33:24Z). Live MCP smoke PASSED 19/19 in [mcp-integration-report.md](../09-artifacts/walkthrough/mcp-integration-report.md).
+- `verified` 2026-12-27 UTC: production-flow walkthrough PASSED 290/290 checks with 0 unexpected console/page errors and 45 screenshots in [e2e-report.md](../09-artifacts/walkthrough/e2e-report.md) (generated 2026-12-27T02:21:47.344Z, Chrome 159, 143.2 s), including `desktop-27-platform-settings.png` and `mobile-390-12-platform-settings.png`. Live MCP smoke PASSED 19/19 in [mcp-integration-report.md](../09-artifacts/walkthrough/mcp-integration-report.md).
 - The report covers the production UI (`VITE_DEMO_MODE=false`) and a demo-mode pass (`VITE_DEMO_MODE=true`), launches API and web servers, drives system Chrome via `playwright-core`, and writes desktop and mobile screenshots under `09-artifacts/walkthrough/screenshots/`.
 - Prior phase: `e2e/walkthrough.mjs` recorded 64/64 checks in [overseer-evaluation.md](../09-artifacts/reviews/overseer-evaluation.md) and the archived phase board.
 
@@ -23,7 +23,7 @@
   - Public: search defaults, offers, offer detail, store directory and store detail, how-it-works, for-stores, FAQ, contact, terms, privacy.
   - Customer: account profile, reserve 22 boxes, pickup pass `FF-10245` with pickup code, QR, manual "Deposit due in store" state, My reservations filters, cancellation.
   - Retailer: assigned store, `30 on hand / 22 held / 8 available`, hold protection, sold out, pickup code redacted from retailer views, wrong pickup code rejected, correct pickup code completes sale to `8 / 0 / 8`, lot create/edit/deactivate, CSV import.
-  - Admin: production chrome without demo controls, overview metrics, `$2,200` sale and `$110` commission once, repeat confirmation idempotent, Stores, Accounts, Ledger filters and CSV export.
+  - Admin: production chrome without demo controls, overview metrics, `$2,200` sale and `$110` commission once, repeat confirmation idempotent, Stores, Accounts (platform badge and checkbox), Ledger filters and CSV export. Platform admin: Platform settings tab, write-only secret states, clear override, audit history, save validation; regular admin cannot see tab or call settings (403).
   - Demo mode: demo accounts, role switcher, demo guide with pickup-code copy, admin reset control.
   - Responsive: 390x844 and 360x800 for guest, customer, retailer, admin; drawer Escape; sticky actions; 44 px targets; no horizontal overflow.
 - Capture console errors, failed network requests, and non-2xx responses. Record expected 401, 403, 404, and 400 responses where designed.
@@ -39,10 +39,11 @@
 - [x] Login, public, customer, retailer, and admin flows covered.
 - [x] Every page and primary function has expected vs actual with evidence in the report.
 - [x] Console and network errors captured.
-- [x] Stable passing run PASSED 236/236 recorded in `e2e-report.md`; task board update remains Overseer-owned.
-- [x] Full 43-screenshot set written under `09-artifacts/walkthrough/screenshots/`.
+- [x] Stable passing run PASSED 290/290 recorded in `e2e-report.md`; task board update remains Overseer-owned.
+- [x] Full 45-screenshot set written under `09-artifacts/walkthrough/screenshots/`.
 - [x] Screenshots and report written to `09-artifacts/walkthrough/`.
 - [x] No secret values, access tokens, pickup codes, or reset links in artifacts or report.
+- [x] Platform settings browser coverage and screenshots (`desktop-27-platform-settings.png`, `mobile-390-12-platform-settings.png`) verified in the 290/290 run. Add step-up re-auth coverage if KI-049 is implemented.
 - [ ] Task board and current state updated with final result (Overseer owns).
 
 ## Key files

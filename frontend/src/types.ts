@@ -26,6 +26,7 @@ export interface User {
   role: UserRole;
   location: LocationInfo | null;
   phone?: string | null;
+  is_platform_admin?: boolean;
 }
 
 export interface AdminUserOut extends User {
@@ -300,6 +301,7 @@ export interface AdminUserCreatePayload {
   password: string;
   role: AdminCreatableRole;
   location_id?: number | null;
+  is_platform_admin?: boolean;
 }
 
 export interface AdminUserUpdatePayload {
@@ -309,7 +311,66 @@ export interface AdminUserUpdatePayload {
   location_id?: number | null;
   is_active?: boolean;
   password?: string;
+  is_platform_admin?: boolean;
 }
+
+export type SecretSettingKey =
+  | 'stripe_secret_key'
+  | 'stripe_webhook_secret'
+  | 'smtp_password';
+
+export interface SecretSettingState {
+  configured: boolean;
+  overridden: boolean;
+}
+
+export interface PlatformSettingsValues {
+  payments_provider: PaymentProviderName;
+  frontend_url: string;
+  reservation_hold_minutes: number;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_username: string;
+  smtp_from: string;
+  smtp_starttls: boolean;
+  login_max_attempts: number;
+  login_ip_max_attempts: number;
+  login_window_seconds: number;
+  register_max_attempts: number;
+  register_window_seconds: number;
+  password_reset_max_attempts: number;
+  password_reset_window_seconds: number;
+  log_level: string;
+}
+
+export interface PlatformSecrets {
+  stripe_secret_key: SecretSettingState;
+  stripe_webhook_secret: SecretSettingState;
+  smtp_password: SecretSettingState;
+}
+
+export interface PlatformSettingAudit {
+  id: number;
+  key: string;
+  action: string;
+  changed_by_email: string | null;
+  changed_at: string;
+}
+
+export interface PlatformSettings {
+  values: PlatformSettingsValues;
+  secrets: PlatformSecrets;
+  overridden_keys: string[];
+  ignored_keys: string[];
+  history: PlatformSettingAudit[];
+}
+
+export type PlatformSettingsUpdatePayload = Partial<PlatformSettingsValues> & {
+  stripe_secret_key?: string;
+  stripe_webhook_secret?: string;
+  smtp_password?: string;
+  clear_secrets?: SecretSettingKey[];
+};
 
 export interface AdminReservationFilters {
   status?: string;

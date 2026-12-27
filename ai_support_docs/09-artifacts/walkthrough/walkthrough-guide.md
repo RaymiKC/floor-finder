@@ -4,8 +4,8 @@ This guide explains every page and primary function in the production-ready Floo
 
 Evidence (verified 2026-12-27):
 
-- Automated Playwright report: [`e2e-report.md`](e2e-report.md) and [`e2e-report.json`](e2e-report.json) (236/236 checks, 0 unexpected console errors)
-- Screenshots: [`screenshots/`](screenshots) (43 PNG files: desktop production, demo-mode pass, mobile 390 and 360)
+- Automated Playwright report: [`e2e-report.md`](e2e-report.md) and [`e2e-report.json`](e2e-report.json) (290/290 checks, 0 unexpected console errors)
+- Screenshots: [`screenshots/`](screenshots) (45 PNG files: desktop production, demo-mode pass, mobile 390 and 360, including platform settings)
 - Script: `e2e/walkthrough.mjs`, run with `cd e2e; npm run walkthrough`
 - MCP live report from the earlier phase: [`mcp-integration-report.md`](mcp-integration-report.md)
 
@@ -119,9 +119,10 @@ Stripe-only states (`pending_payment`, `paid`, `expired`, `refund_pending`, `ref
 - [x] Manual reservation FF-10245, pickup code, QR, confirmation copy and account entry
 - [x] Retailer store scope, pickup code confirmation, stock protection, catalogue CRUD, CSV import and cleanup
 - [x] Admin overview, stores, accounts, ledger, CSV export, idempotent pickup confirmation and reset
+- [x] Platform settings for the platform administrator: fields, updates and audit history, write-only SMTP secret set/clear, Stripe configured state, non-platform admin 403 and tab fallback, restored defaults
 - [x] Forgot-password generic 202 response and reset-password error states
 - [x] Demo-mode pass: role switcher, demo guide, demo cards and admin reset control
 - [x] Mobile at 390x844 and 360x800: overflow, 44px tap targets, drawer Escape, bottom nav, sticky actions
 - [x] No unexpected browser console errors or unhandled page errors
 
-Retailer, admin, access guard, API and mobile details continue in [walkthrough-guide-admin-and-api.md](walkthrough-guide-admin-and-api.md).
+Retailer, admin, platform settings, access guard, API and mobile details continue in [walkthrough-guide-admin-and-api.md](walkthrough-guide-admin-and-api.md).

@@ -40,10 +40,16 @@ Shared vocabulary for FloorFinder docs, UI copy, tests, and agent reports. Use t
 | Commission | FloorFinder fee equal to the deposit, earned once when a sale completes |
 | Commission states | `earned` on completed, `pending` on active holds, `void` on cancelled or expired |
 | Ledger export | Admin CSV download of filtered reservation and commission rows |
-| Demo reset | Admin-only action that restores seeded lot stock, clears reservations, and resets the sequence; available only when demo data is seeded |
+| Demo reset | Admin-only action that restores seeded lot stock, clears reservations, and resets the sequence; available only when demo data is seeded. Does not clear platform settings overrides or audit rows |
 | Demo mode | Frontend build flag `VITE_DEMO_MODE` that shows the demo role switcher, demo guide, and demo copy. On in Vite development and local Compose; off in production builds |
 | Retailer store scope | A retailer account is bound to one store location and sees only that location |
-| Bootstrap admin | One-time script `scripts.bootstrap_admin` that creates or promotes an active admin from `BOOTSTRAP_ADMIN_*` in production |
+| Platform administrator | Admin account with `is_platform_admin=true`; can view/update platform settings and grant or change the flag, and platform-admin accounts are protected from regular-admin edits (`403 platform_admin_protected`). Active existing admins are promoted by migration `0002_platform_settings` (inactive admins are not), bootstrap admin and demo admin seed are promoted, and regular admins default false |
+| Platform settings | Runtime overrides for selected payments, email, reservation hold, rate-limit, and logging settings, managed by platform admins through Admin > Platform settings or `/api/admin/platform-settings`; PATCH is lock-serialized with post-commit revalidation |
+| Platform setting audit | Append-only log of platform setting changes storing key, action (`updated`/`cleared`), actor id/email, and timestamp; never setting values. GET returns last 50 entries; UI shows recent 20 |
+| Clear-on-env | Platform settings behavior where saving a non-secret field back to its environment default deletes the stored override and records a `cleared` audit row |
+| Platform settings degraded fallback | Safety behavior where any stored override that fails to decrypt or parse causes the whole stored override set to be ignored, effective values fall back to environment defaults, GET reports `ignored_keys`, and PATCH returns `409 platform_settings_degraded` until every ignored key is repaired or cleared |
+| Step-up re-authentication | Re-entering credentials before sensitive platform settings changes; not implemented in this release and tracked as accepted follow-up KI-049 |
+| Bootstrap admin | One-time script `scripts.bootstrap_admin` that creates or promotes an active admin with `is_platform_admin=true` from `BOOTSTRAP_ADMIN_*` in production |
 
 ## Technical and ICM
 
@@ -55,8 +61,11 @@ Shared vocabulary for FloorFinder docs, UI copy, tests, and agent reports. Use t
 | Stripe webhook | `POST /api/payments/stripe/webhook` receiving raw-body signed events (`checkout.session.completed`, `checkout.session.expired`) |
 | Manual provider | Local/test payment mode where the deposit is collected in store and reservations are `reserved` / `not_required` |
 | Production-like environment | `production` or `staging`; startup fails unless demo seeding is off, Stripe is configured, `FRONTEND_URL` is https, CORS has no wildcard, and cookies are secure |
-| Fail-closed config | Startup validation that rejects missing secrets, placeholders, unsafe environments, and incomplete production configuration |
-| Alembic | Migration tool for the PostgreSQL schema; baseline revision `0001_initial_schema` |
+| Fail-closed config | Startup validation that rejects missing secrets, placeholders, unsafe environments, and incomplete production configuration; platform settings saves run the same validation (production/staging `frontend_url` must match a `CORS_ORIGINS` origin) |
+| Runtime override | Database-backed platform setting loaded into process-wide API settings at startup and applied immediately in process after save behind a lock-protected cache; multi-instance deployments need restart/rollout |
+| Write-only secret | Stripe keys and SMTP password accepted by platform settings PATCH and stored Fernet-encrypted; GET returns only `configured` and `overridden` states. Encryption key derives from `JWT_SECRET_KEY`, so rotating the JWT secret makes stored encrypted secrets undecryptable and triggers whole-set environment fallback until re-entered or cleared |
+| Environment-managed setting | Deployment configuration that is not editable in the platform settings panel: `DATABASE_URL`, `JWT_SECRET_KEY`, `ENVIRONMENT`, `SEED_DEMO_DATA`, `CORS_ORIGINS`, `TRUSTED_PROXY_IPS` |
+| Alembic | Migration tool for the PostgreSQL schema; revisions `0001_initial_schema` (baseline) and `0002_platform_settings` (platform admin flag promoting active admins only, settings, audit) |
 | ICM | Interpretable Context Methodology. Folder structure and small routed docs that act as agent architecture |
 | L0 to L5 | Progressive context layers: governance, navigation, agent instructions, workflows, task knowledge, detailed references |
 | CONTEXT.md | Short router file in a folder, under 80 lines, listing what lives there and when to load it |

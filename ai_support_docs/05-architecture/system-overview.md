@@ -5,14 +5,14 @@
 | Layer | Technology | Notes |
 | --- | --- | --- |
 | Frontend | React 19, Vite 8, TypeScript 5.9, React Router 7, lucide-react, Fraunces and Manrope fonts | `frontend/`, build with `npm run build` (`tsc --noEmit && vite build`) |
-| Backend | FastAPI 0.168.5, SQLAlchemy 2.0, psycopg 3.3, Pydantic settings, segno QR, Alembic 1.18.5, httpx 0.29.0 | `backend/app/`, run with uvicorn |
+| Backend | FastAPI 0.168.5, SQLAlchemy 2.0, psycopg 3.3, Pydantic settings, segno QR, Alembic 1.18.5, httpx 0.29.0, cryptography 46.0.3 | `backend/app/`, run with uvicorn |
 | Auth | PyJWT 2.15.1, pwdlib with Argon2, email-validator, python-multipart | `security.py`, `auth_deps.py`, `auth_service.py`, `rate_limit.py`, `routers/auth.py` |
 | Payments | Stripe Checkout via direct `httpx` form calls and signed webhook; manual provider for local and test | `backend/app/payments.py`, `routers/payments.py` |
 | Notifications | SMTP with STARTTLS when `SMTP_HOST` is set; structured log fallback | `backend/app/notifications.py` |
-| Database | PostgreSQL 17; Alembic baseline `0001_initial_schema`; demo seed only when `SEED_DEMO_DATA=true` | Tables in [data-model.md](data-model.md) |
-| Dummy database (`verified`) | PostgreSQL 17 on localhost port 5434 | `floorfinder_dummy` reset, migrated with Alembic baseline, and reseeded with 6 locations, 12 lots, 3 demo users, 0 reservations; `floorfinder_dummy_test` backs tests; credentials via env vars only |
-| MCP server (`verified`) | Separate workspace `mcp_server/`, stdio server with `mcp==2.4.1`, `httpx==0.29.0` | 136 tests passed; production live smoke PASSED 19/19 in [mcp-integration-report.md](../09-artifacts/walkthrough/mcp-integration-report.md); design in [mcp-server.md](mcp-server.md) |
-| Tests (`verified`) | pytest 9, httpx, TestClient, playwright-core 1.66 | 106 backend tests, 136 MCP tests, frontend production build, production Playwright e2e PASSED 236/236 with 43 screenshots in [e2e-report.md](../09-artifacts/walkthrough/e2e-report.md), live MCP smoke PASSED 19/19; prior phase 64/64 in [overseer-evaluation.md](../09-artifacts/reviews/overseer-evaluation.md) |
+| Database | PostgreSQL 17; Alembic revisions `0001_initial_schema` and `0002_platform_settings`; demo seed only when `SEED_DEMO_DATA=true` | Tables in [data-model.md](data-model.md) |
+| Dummy database (`verified`) | PostgreSQL 17 on localhost port 5434 | `floorfinder_dummy` was cleanly reset, migrated through `0002_platform_settings`, and reseeded with 6 locations, 12 lots, 3 demo users, 0 reservations, 0 platform settings rows, and 0 audit rows; demo admin is platform admin; `floorfinder_dummy_test` backs tests; credentials via env vars only |
+| MCP server (`verified`) | Separate workspace `mcp_server/`, stdio server with `mcp==2.4.1`, `httpx==0.29.0` | 136 tests passed; production live smoke PASSED 19/19 in [mcp-integration-report.md](../09-artifacts/walkthrough/mcp-integration-report.md); platform settings are not exposed as MCP tools; design in [mcp-server.md](mcp-server.md) |
+| Tests (`verified`) | pytest 9, httpx, TestClient, playwright-core 1.66 | 112 backend tests (including platform settings corrupt-row fallback/degraded and conflicting_update cases), 136 MCP tests, frontend production build, production Playwright e2e PASSED 290/290 with 45 screenshots in [e2e-report.md](../09-artifacts/walkthrough/e2e-report.md) (generated 2026-12-27T02:21:47.344Z, Chrome 159, 143.2 s), live MCP smoke PASSED 19/19; prior phase 64/64 in [overseer-evaluation.md](../09-artifacts/reviews/overseer-evaluation.md) |
 
 ## Runtime topology
 
@@ -28,6 +28,9 @@ PostgreSQL 17 (Compose: 5432 internal; dummy: 5434; tests: TEST_DATABASE_URL)
 FastAPI -> Stripe Checkout API (outbound HTTPS) -> signed webhook -> FastAPI
 FastAPI -> SMTP (optional) or JSON log notifications
 
+Platform admin -> Admin > Platform settings -> FastAPI (require_platform_admin)
+    -> platform_settings + platform_setting_audit in PostgreSQL -> in-process runtime overrides
+
 MCP client -> MCP server (bearer access token) -> authenticated REST API -> PostgreSQL
 ```
 
@@ -37,7 +40,8 @@ MCP client -> MCP server (bearer access token) -> authenticated REST API -> Post
 - **Local development:** API on 8000, Vite on 5173 proxies `/api` to `http://127.0.0.1:8000`; `frontend/.env.development` sets `VITE_DEMO_MODE=true` (this file must be tracked in git for that default).
 - **Docs and health:** `/docs`, `/redoc`, `/openapi.json` in development and test; disabled in production and staging. `GET /api/health` is liveness. `GET /api/ready` checks the database and returns only `{"status": "ok"}` (or 503 `{"status": "unavailable"}`) in production/staging; development/test also return version, environment, and payments provider. Every response carries `X-Request-ID`; structured JSON logs record request id, method, path, status, and duration (`LOG_LEVEL`).
 - **Frontend API base:** defaults to `/api`, or `VITE_API_BASE_URL` when set. Access tokens are kept in memory; `/api/auth/refresh` restores the session through the `ff_refresh` cookie with a single-flight prompt. No access token is stored in `localStorage` or `sessionStorage`.
-- **Bootstrap admin:** `python -m scripts.bootstrap_admin` reads `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, and `BOOTSTRAP_ADMIN_NAME`, is idempotent, and never prints the password.
+- **Platform settings:** `platform_settings_service.load_runtime_overrides` runs at API startup and loads stored overrides into process-wide effective settings; `GET/PATCH /api/admin/platform-settings` require `role=admin` plus `is_platform_admin=true` (migration `0002_platform_settings` promotes active existing admins only). PATCH is serialized with an update lock, validates the candidate config with `validate_security_settings` (production/staging `frontend_url` must match a `CORS_ORIGINS` origin), encrypts write-only secrets with Fernet derived from `JWT_SECRET_KEY`, writes audit rows with key/action/actor/time only, applies overrides immediately in process under a lock-protected cache, updates logging, and re-validates after commit. Setting a non-secret back to its environment default clears the stored override; if any stored row fails to decrypt or parse, all overrides fall back to environment values and `ignored_keys` is reported until repaired/cleared (`409 platform_settings_degraded` on PATCH). Validation errors strip submitted `input` values. Overrides are in-process on the single API instance; multi-instance deployments need restart/rollout. `DATABASE_URL`, `JWT_SECRET_KEY`, `ENVIRONMENT`, `SEED_DEMO_DATA`, `CORS_ORIGINS`, and `TRUSTED_PROXY_IPS` remain environment-managed. Step-up re-auth is accepted follow-up KI-049.
+- **Bootstrap admin:** `python -m scripts.bootstrap_admin` reads `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, and `BOOTSTRAP_ADMIN_NAME`, is idempotent, never prints the password, and creates or promotes an active admin with `is_platform_admin=true`.
 
 ## Repository layout
 
@@ -47,29 +51,30 @@ backend/
     main.py          FastAPI app, lifespan, CORS, security headers, request id middleware, health/ready
     config.py        settings and fail-closed validation
     database.py      engine, session, metadata, init_db for local/test
-    models.py        StoreLocation, FlooringLot, User, Reservation, RefreshToken, PasswordResetToken, DemoSequence
+    models.py        StoreLocation, FlooringLot, User, Reservation, RefreshToken, PasswordResetToken, DemoSequence, PlatformSetting, PlatformSettingAudit
     schemas.py       Pydantic request and response models and validators
-    seed_data.py     sample locations, lots, products, demo users
+    seed_data.py     sample locations, lots, products, demo users (demo admin is platform admin)
     services.py      quote math, search, reservations, payments lifecycle, pickup, admin metrics, seed, reset
     payments.py      manual and Stripe providers, webhook signature verification
     notifications.py SMTP delivery and log fallback
-    auth_service.py  refresh rotation, password reset, profile, bootstrap admin
+    auth_service.py  refresh rotation, password reset, profile, bootstrap admin (platform admin)
     catalogue_service.py  retailer lot CRUD and CSV import
-    admin_service.py admin stores and accounts
+    admin_service.py admin stores and accounts, platform-admin guards
+    platform_settings_service.py  encrypted runtime overrides, validation, audit
     security.py      password hashing, JWT create and decode
-    auth_deps.py     current user and role dependencies
+    auth_deps.py     current user, role dependencies, require_platform_admin
     rate_limit.py    atomic bounded in-memory attempt limiter for login and register
     logging_config.py JSON log formatter
     routers/         auth, customer, retailer, admin, payments, demo
-  alembic/           env.py, versions/0001_initial_schema.py
+  alembic/           env.py, versions/0001_initial_schema.py, versions/0002_platform_settings.py
   scripts/           setup_database.py, bootstrap_admin.py
-  tests/             106 pytest tests
+  tests/             112 pytest tests
   Dockerfile         multi-stage, non-root, alembic upgrade head then uvicorn
 frontend/
   src/
     pages/           Search, Offers, OfferDetail, Reservation, Account, Login, ForgotPassword, ResetPassword,
                      Stores, Store, HowItWorks, ForStores, Faq, Contact, LegalPages, Retailer, Admin
-    components/      AppShell, DemoGuide, Modal, Toast, StatusBadge, Logo, AsyncState, RequireRole, PasswordChecklist
+    components/      AppShell, DemoGuide, Modal, Toast, StatusBadge, Logo, AsyncState, RequireRole, PasswordChecklist, PlatformSettingsPanel
     lib/             api client, auth context, config (demo mode), formatting, search params, clipboard, outlet context
     styles.css       responsive design system
   public/images/flooring/  sample flooring photos
@@ -139,5 +144,5 @@ Never write values or credentials into this repo's docs. Environment variable na
 ## Related facts
 
 - Endpoints: [api-contract.md](api-contract.md) and [production-api-additions.md](production-api-additions.md). Data: [data-model.md](data-model.md). Security: [authentication-authorization.md](authentication-authorization.md) and [security-policy.md](../00-governance/security-policy.md). Rules: [business-rules.md](../04-project-context/business-rules.md).
-- Decisions: [ADR-0001](decisions/ADR-0001-react-fastapi-postgres.md), [ADR-0002](decisions/ADR-0002-jwt-rbac-security.md), [ADR-0003](decisions/ADR-0003-mcp-over-rest.md), [ADR-0005](decisions/ADR-0005-dummy-database-environment.md), [ADR-0006](decisions/ADR-0006-production-hardening.md).
-- Production status and evidence: [production-readiness-review.md](../09-artifacts/reviews/production-readiness-review.md), [security-review-v2.md](../09-artifacts/reviews/security-review-v2.md), [code-review-v2.md](../09-artifacts/reviews/code-review-v2.md), [known-issues.md](../07-memory/known-issues.md), [current-state.md](../07-memory/current-state.md).
+- Decisions: [ADR-0001](decisions/ADR-0001-react-fastapi-postgres.md), [ADR-0002](decisions/ADR-0002-jwt-rbac-security.md), [ADR-0003](decisions/ADR-0003-mcp-over-rest.md), [ADR-0005](decisions/ADR-0005-dummy-database-environment.md), [ADR-0006](decisions/ADR-0006-production-hardening.md), [ADR-0007](decisions/ADR-0007-platform-settings.md).
+- Production status and evidence: [production-readiness-review.md](../09-artifacts/reviews/production-readiness-review.md), [security-review-v2.md](../09-artifacts/reviews/security-review-v2.md), [code-review-v2.md](../09-artifacts/reviews/code-review-v2.md), [security-review-v3-platform-settings.md](../09-artifacts/reviews/security-review-v3-platform-settings.md), [code-review-v3-platform-settings.md](../09-artifacts/reviews/code-review-v3-platform-settings.md), [platform-settings-remediation.md](../09-artifacts/reviews/platform-settings-remediation.md), [known-issues.md](../07-memory/known-issues.md), [current-state.md](../07-memory/current-state.md).
