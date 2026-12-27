@@ -26,6 +26,6 @@ Stable facts about FloorFinder: what it is, how the business works, the sample d
 
 ## Status
 
-- `verified` 2026-12-26: the prototype, authentication and demo accounts, dummy database, MCP server, and Playwright walkthrough are built and validated (44 backend tests, 135 MCP tests, 19 live MCP checks, 64 Playwright checks).
-- Production deployment hardening is `planned` and tracked in [known-issues.md](../07-memory/known-issues.md) and the backlog.
-- Current state and gaps: [07-memory/current-state.md](../07-memory/current-state.md).
+- `verified` 2026-12-27 UTC: production feature set is implemented and covered by 106 backend tests, 136 MCP tests, frontend production build, production Playwright e2e PASSED 236/236 with 43 screenshots, live MCP smoke PASSED 19/19, Alembic baseline, local dummy database reset/migrate/reseed, and compose config validation.
+- Reviews final: security review v2 final verdict PASS (all findings resolved); code review v2 accepted with follow-ups and no blockers (R1-R4 fixed with 106 backend tests). The GitHub Pages site refresh, sitemap/robots, `docs/DEPLOYMENT.md`, source docs, ICM docs, and 35 curated production screenshots are complete.
+- Accepted limitations and follow-ups: [known-issues.md](../07-memory/known-issues.md). Current state (Overseer-owned): [07-memory/current-state.md](../07-memory/current-state.md).

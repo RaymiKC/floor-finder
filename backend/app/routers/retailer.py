@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, services
+from .. import catalogue_service, models, schemas, services
 from ..auth_deps import require_role
 from ..database import get_db
 
@@ -15,6 +15,16 @@ def _require_assigned_location(user: models.User) -> int:
             detail="This retailer account is not assigned to a store location.",
         )
     return user.location_id
+
+
+def _require_matching_location(user: models.User, location_id: int) -> int:
+    assigned = _require_assigned_location(user)
+    if location_id != assigned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only manage inventory for your assigned store.",
+        )
+    return assigned
 
 
 @router.get(
@@ -49,6 +59,67 @@ def get_inventory(
     return services.get_retailer_inventory(db, location_id)
 
 
+@router.post(
+    "/locations/{location_id}/lots",
+    response_model=schemas.OfferSummary,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a lot for your store",
+)
+def create_lot(
+    location_id: int,
+    payload: schemas.LotCreate,
+    current_user: models.User = Depends(require_role("retailer")),
+    db: Session = Depends(get_db),
+) -> schemas.OfferSummary:
+    _require_matching_location(current_user, location_id)
+    return catalogue_service.create_lot(db, location_id, payload)
+
+
+@router.post(
+    "/locations/{location_id}/lots/import",
+    response_model=schemas.LotImportResult,
+    summary="Import lots from a CSV file",
+)
+async def import_lots(
+    location_id: int,
+    file: UploadFile = File(...),
+    current_user: models.User = Depends(require_role("retailer")),
+    db: Session = Depends(get_db),
+) -> schemas.LotImportResult:
+    _require_matching_location(current_user, location_id)
+    content = await file.read(catalogue_service.MAX_CSV_BYTES + 1)
+    return catalogue_service.import_lots_csv(db, location_id, content)
+
+
+@router.put(
+    "/lots/{lot_id}",
+    response_model=schemas.OfferSummary,
+    summary="Update a lot's details and stock",
+)
+def update_lot(
+    lot_id: int,
+    payload: schemas.LotUpdate,
+    current_user: models.User = Depends(require_role("retailer")),
+    db: Session = Depends(get_db),
+) -> schemas.OfferSummary:
+    location_id = _require_assigned_location(current_user)
+    return catalogue_service.update_lot(db, lot_id, payload, location_id=location_id)
+
+
+@router.delete(
+    "/lots/{lot_id}",
+    response_model=schemas.OfferSummary,
+    summary="Deactivate a lot",
+)
+def deactivate_lot(
+    lot_id: int,
+    current_user: models.User = Depends(require_role("retailer")),
+    db: Session = Depends(get_db),
+) -> schemas.OfferSummary:
+    location_id = _require_assigned_location(current_user)
+    return catalogue_service.deactivate_lot(db, lot_id, location_id=location_id)
+
+
 @router.put(
     "/lots/{lot_id}/stock",
     response_model=schemas.OfferSummary,
@@ -81,14 +152,33 @@ def mark_sold_out(
 
 
 @router.post(
+    "/pickups/confirm",
+    response_model=schemas.CompleteSaleResponse,
+    summary="Confirm a pickup by pickup code",
+)
+def confirm_pickup_by_code(
+    payload: schemas.PickupConfirm,
+    current_user: models.User = Depends(require_role("retailer")),
+    db: Session = Depends(get_db),
+) -> schemas.CompleteSaleResponse:
+    location_id = _require_assigned_location(current_user)
+    return services.complete_sale_by_pickup(
+        db, payload.pickup_code, location_id=location_id
+    )
+
+
+@router.post(
     "/reservations/{reference}/confirm",
     response_model=schemas.CompleteSaleResponse,
     summary="Confirm a pickup and complete the sale",
 )
 def confirm_sale(
     reference: str,
+    payload: schemas.PickupConfirm,
     current_user: models.User = Depends(require_role("retailer")),
     db: Session = Depends(get_db),
 ) -> schemas.CompleteSaleResponse:
     location_id = _require_assigned_location(current_user)
-    return services.complete_sale(db, reference, location_id=location_id)
+    return services.complete_sale(
+        db, reference, location_id=location_id, pickup_code=payload.pickup_code
+    )

@@ -1,19 +1,27 @@
 import {
   ArrowRight,
   ChevronDown,
+  Clock,
   MapPin,
   ReceiptText,
   ScanLine,
   Search,
   ShieldCheck,
+  Store,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { api, getErrorMessage } from '../lib/api';
+import { cx, formatPrice, formatSqft, timeAgo } from '../lib/format';
 import { useAppOutletContext } from '../lib/outlet';
-import { parseSearchValues, searchValuesToParams } from '../lib/search';
-import type { Meta } from '../types';
+import {
+  DEFAULT_AREA,
+  DEFAULT_WASTE,
+  parseSearchValues,
+  searchValuesToParams,
+} from '../lib/search';
+import type { Meta, OfferQuote } from '../types';
 
 interface SearchFormState {
   city: string;
@@ -38,7 +46,7 @@ const HOW_IT_WORKS = [
   {
     number: '03',
     title: 'Reserve and pick up',
-    body: 'Hold the boxes you need with a 5% demo deposit, then show your pickup code in store.',
+    body: 'Hold the boxes with a 5% deposit, then show your one-time pickup code in store.',
     icon: ScanLine,
   },
 ];
@@ -53,6 +61,8 @@ export function SearchPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
+  const [featured, setFeatured] = useState<OfferQuote[]>([]);
+  const areaRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +97,31 @@ export function SearchPage() {
     };
   }, [demoEpoch, retryToken]);
 
+  useEffect(() => {
+    if (!meta) return;
+    let cancelled = false;
+    const defaults = parseSearchValues(searchParams, meta);
+    api
+      .searchOffers({
+        city: defaults.city,
+        flooring_type: defaults.type,
+        area_sqft: DEFAULT_AREA,
+        waste_percent: DEFAULT_WASTE,
+        sort: 'price',
+      })
+      .then((response) => {
+        if (!cancelled) setFeatured(response.offers.slice(0, 3));
+      })
+      .catch(() => {
+        if (!cancelled) setFeatured([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Search params are only read once for the landing preview.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, demoEpoch]);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form) return;
@@ -94,10 +129,12 @@ export function SearchPage() {
     const area = Number(form.area);
     if (!Number.isFinite(area) || area <= 0) {
       setFormError('Enter a project area greater than 0 sq. ft.');
+      areaRef.current?.focus();
       return;
     }
     if (area > 100000) {
       setFormError('Project area must be 100,000 sq. ft. or less.');
+      areaRef.current?.focus();
       return;
     }
 
@@ -106,6 +143,21 @@ export function SearchPage() {
     navigate(
       `/offers?${searchValuesToParams({ city: form.city, type: form.type, area, waste }).toString()}`,
     );
+  }
+
+  const heroOffer = featured[0] ?? null;
+  const defaultCity = meta?.cities[0] ?? form?.city ?? '';
+  const defaultType = meta?.flooring_types[0] ?? form?.type ?? '';
+  const stores = meta?.stores ?? [];
+
+  function browseLink(overrides: { city?: string; type?: string }) {
+    const values = {
+      city: overrides.city ?? defaultCity,
+      type: overrides.type ?? defaultType,
+      area: DEFAULT_AREA,
+      waste: DEFAULT_WASTE,
+    };
+    return `/offers?${searchValuesToParams(values).toString()}`;
   }
 
   return (
@@ -126,15 +178,19 @@ export function SearchPage() {
           <div className="hero__proof">
             <span>
               <ShieldCheck size={16} aria-hidden="true" />
-              Verified local stock
+              Real stock checked by the store
             </span>
             <span>
               <ReceiptText size={16} aria-hidden="true" />
-              Whole-box totals
+              Whole-box totals before tax
             </span>
             <span>
               <ScanLine size={16} aria-hidden="true" />
-              Reserve, then pick up
+              5% deposit holds your boxes
+            </span>
+            <span>
+              <Clock size={16} aria-hidden="true" />
+              One-time pickup code at the store
             </span>
           </div>
         </div>
@@ -142,26 +198,34 @@ export function SearchPage() {
         <div className="hero__visual">
           <div className="hero__photo-frame">
             <img
-              src="/images/flooring/natural-oak.webp"
-              alt="Warm natural oak flooring in a sunlit living room"
+              src={heroOffer?.image_url ?? '/images/flooring/natural-oak.webp'}
+              alt={
+                heroOffer
+                  ? `${heroOffer.name} flooring from ${heroOffer.store_name}`
+                  : 'Warm natural oak flooring in a sunlit living room'
+              }
             />
           </div>
-          <div className="hero__floating-card">
-            <div className="hero__floating-top">
-              <span className="live-dot" aria-hidden="true" />
-              Sample lot · Verified today
-            </div>
-            <div className="hero__floating-row">
-              <div>
-                <strong>Natural Oak</strong>
-                <span>Westside Floors · Mississauga</span>
+          {heroOffer && (
+            <div className="hero__floating-card">
+              <div className="hero__floating-top">
+                <span className="live-dot" aria-hidden="true" />
+                Featured lot · Checked {timeAgo(heroOffer.last_stock_checked_at)}
               </div>
-              <div className="hero__floating-price">
-                <strong>$4.00</strong>
-                <span>/ sq. ft.</span>
+              <div className="hero__floating-row">
+                <div>
+                  <strong>{heroOffer.name}</strong>
+                  <span>
+                    {heroOffer.store_name} · {heroOffer.city}
+                  </span>
+                </div>
+                <div className="hero__floating-price">
+                  <strong>{formatPrice(heroOffer.price_per_sqft)}</strong>
+                  <span>/ sq. ft.</span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
           <div className="hero__accent" aria-hidden="true" />
         </div>
       </section>
@@ -172,13 +236,13 @@ export function SearchPage() {
             <p className="eyebrow">Start your search</p>
             <h2 id="search-panel-title">Tell us about your space.</h2>
           </div>
-          <p className="search-panel__note">No account needed</p>
+          <p className="search-panel__note">Browse without an account. Sign in when you reserve.</p>
         </div>
 
         {loading && (
           <div className="search-loading" role="status" aria-live="polite">
             <span className="spinner" aria-hidden="true" />
-            Loading sample stores...
+            Loading store options...
           </div>
         )}
 
@@ -239,6 +303,7 @@ export function SearchPage() {
             <label className="field">
               <span className="field__label">Area (sq. ft.)</span>
               <input
+                ref={areaRef}
                 name="area"
                 type="number"
                 inputMode="numeric"
@@ -246,7 +311,12 @@ export function SearchPage() {
                 max={100000}
                 step={1}
                 value={form.area}
-                onChange={(event) => setForm({ ...form, area: event.target.value })}
+                onChange={(event) => {
+                  setForm({ ...form, area: event.target.value });
+                  if (formError) setFormError(null);
+                }}
+                aria-invalid={Boolean(formError)}
+                aria-describedby={formError ? 'search-area-error' : undefined}
                 placeholder="500"
               />
             </label>
@@ -275,13 +345,172 @@ export function SearchPage() {
             </button>
 
             {formError && (
-              <p className="form-error search-form__error" role="alert">
+              <p id="search-area-error" className="form-error search-form__error" role="alert">
                 {formError}
               </p>
             )}
           </form>
         )}
       </section>
+
+      <div className="search-extra">
+        {meta && (meta.cities.length > 1 || meta.flooring_types.length > 1) && (
+          <section className="browse-section" aria-labelledby="browse-title">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Quick browse</p>
+                <h2 id="browse-title">Browse by city or type</h2>
+              </div>
+            </div>
+            {meta.cities.length > 1 && (
+              <div className="browse-group">
+                <span className="browse-group__label">Cities</span>
+                <div className="browse-chips">
+                  {meta.cities.map((city) => (
+                    <Link key={city} to={browseLink({ city })} className="browse-chip">
+                      <MapPin size={14} aria-hidden="true" />
+                      {city}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+            {meta.flooring_types.length > 1 && (
+              <div className="browse-group">
+                <span className="browse-group__label">Flooring types</span>
+                <div className="browse-chips">
+                  {meta.flooring_types.map((type) => (
+                    <Link key={type} to={browseLink({ type })} className="browse-chip">
+                      {type}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {featured.length > 0 && (
+          <section className="featured-section" aria-labelledby="featured-title">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Clearance near you</p>
+                <h2 id="featured-title">In-stock lots ready to reserve</h2>
+              </div>
+              <Link
+                to={browseLink({})}
+                className="section-heading__link"
+              >
+                See all offers
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="featured-grid">
+              {featured.map((offer) => (
+                <article className="offer-card" key={offer.id}>
+                  <div className="offer-card__media">
+                    <img
+                      src={offer.image_url}
+                      alt={`${offer.name} flooring`}
+                      width={900}
+                      height={900}
+                    />
+                    <div className="offer-card__badges">
+                      {offer.lowest_total && <span className="badge badge--forest">Lowest total</span>}
+                      <span className="badge badge--light">{offer.deal_tag}</span>
+                    </div>
+                    <span className="offer-card__availability">
+                      <span className="live-dot" aria-hidden="true" />
+                      {offer.available_boxes} boxes available
+                    </span>
+                  </div>
+                  <div className="offer-card__body">
+                    <div className="offer-card__title-row">
+                      <div>
+                        <h3>{offer.name}</h3>
+                        <p>
+                          {offer.store_name} · {offer.city}
+                        </p>
+                      </div>
+                      <div className="price-tag">
+                        <strong>{formatPrice(offer.price_per_sqft)}</strong>
+                        <span>/ sq. ft.</span>
+                      </div>
+                    </div>
+                    <p className="featured-card__meta">
+                      {formatSqft(offer.sqft_per_box)} sq. ft. per box · {offer.flooring_type}
+                    </p>
+                    <Link
+                      to={`/offers/${offer.id}?${searchValuesToParams({
+                        city: offer.city,
+                        type: offer.flooring_type,
+                        area: DEFAULT_AREA,
+                        waste: DEFAULT_WASTE,
+                      }).toString()}`}
+                      className="btn btn--primary btn--block"
+                    >
+                      View offer
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {stores.length > 0 && (
+          <section className="stores-teaser" aria-labelledby="stores-teaser-title">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Local stores</p>
+                <h2 id="stores-teaser-title">Stores near you</h2>
+              </div>
+              <Link to="/stores" className="section-heading__link">
+                Browse all stores
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="stores-teaser__grid">
+              {stores.slice(0, 3).map((store) => (
+                <Link
+                  key={store.id}
+                  to={`/stores/${store.slug}`}
+                  className={cx('store-mini-card')}
+                >
+                  <span className="store-mini-card__icon" aria-hidden="true">
+                    <Store size={18} />
+                  </span>
+                  <div>
+                    <strong>{store.store_name}</strong>
+                    <span>{store.city}</span>
+                    <small>
+                      {store.lot_count} {store.lot_count === 1 ? 'lot' : 'lots'} available
+                      {store.hours ? ` · ${store.hours}` : ''}
+                    </small>
+                  </div>
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="for-stores-band" aria-labelledby="for-stores-band-title">
+          <div>
+            <p className="eyebrow">For stores</p>
+            <h2 id="for-stores-band-title">Have clearance stock? List it on FloorFinder.</h2>
+            <p>
+              No listing fee. A 5% commission applies only when a pickup is completed. Local
+              shoppers see the real whole-box total before they reserve.
+            </p>
+          </div>
+          <Link to="/for-stores" className="btn btn--primary">
+            For stores
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </section>
+      </div>
 
       <section className="how-section" aria-labelledby="how-title">
         <div className="section-intro">
@@ -304,6 +533,12 @@ export function SearchPage() {
               </article>
             );
           })}
+        </div>
+        <div className="how-section__footer">
+          <Link to="/how-it-works" className="section-heading__link">
+            See how holds, payment and pickup work
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </section>
     </div>

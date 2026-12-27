@@ -156,14 +156,16 @@ async def run() -> None:
             "create_reservation",
             {"offer_id": natural["id"], "area_sqft": 500, "waste_percent": 10},
         )
+        pickup_code = reservation.get("pickup_code") or ""
         check(
             reservation["reference"] == "FF-10245"
             and reservation["status"] == "reserved"
             and reservation["quantity_boxes"] == 22
             and reservation["project_total"] == 2200.0
-            and reservation["qr_code_svg"].startswith("data:image/svg+xml"),
+            and reservation["qr_code_svg"].startswith("data:image/svg+xml")
+            and len(pickup_code) == 8,
             "customer",
-            "create_reservation creates FF-10245 with QR pass",
+            "create_reservation creates FF-10245 with QR pass and pickup code",
         )
         fetched = await call(client, "get_reservation", {"reference": "FF-10245"})
         check(fetched["reference"] == "FF-10245" and fetched["status"] == "reserved", "customer", "get_reservation returns the owned hold")
@@ -193,7 +195,9 @@ async def run() -> None:
         coastal_lot = next(lot for lot in inventory["lots"] if lot["name"] == "Coastal Oak")
         sold_out = await call(client, "mark_sold_out", {"lot_id": coastal_lot["id"]})
         check(sold_out["on_hand_boxes"] == 0 and sold_out["available_boxes"] == 0, "retailer", "mark_sold_out zeroes an unheld lot")
-        confirmed = await call(client, "confirm_sale", {"reference": "FF-10245"})
+        confirmed = await call(
+            client, "confirm_sale", {"reference": "FF-10245", "pickup_code": pickup_code}
+        )
         check(
             confirmed["reservation"]["status"] == "completed"
             and (confirmed["lot"]["on_hand_boxes"], confirmed["lot"]["held_boxes"], confirmed["lot"]["available_boxes"])

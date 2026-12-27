@@ -761,6 +761,43 @@ pre {
   color: #fff;
 }
 
+.gallery-count {
+  margin: -10px 0 20px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.foundation-head {
+  margin: 54px 0 22px;
+}
+
+.foundation-head h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.foundation-head h3 em {
+  color: var(--terracotta);
+  font-style: italic;
+}
+
+.foundation-head p,
+.note-line {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.note-line {
+  margin-top: 20px;
+  font-size: 0.82rem;
+}
+
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

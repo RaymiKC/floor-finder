@@ -32,6 +32,7 @@ WRITE_TOOLS = {
     "update_stock",
     "mark_sold_out",
     "confirm_sale",
+    "confirm_pickup",
     "reset_demo",
 }
 
@@ -110,7 +111,14 @@ async def test_write_tools_are_registered_when_enabled(api, client_factory) -> N
     for name in WRITE_TOOLS:
         assert by_name[name].annotations.read_only_hint is False
     assert by_name["create_reservation"].annotations.destructive_hint is False
-    for name in ("cancel_reservation", "update_stock", "mark_sold_out", "confirm_sale", "reset_demo"):
+    for name in (
+        "cancel_reservation",
+        "update_stock",
+        "mark_sold_out",
+        "confirm_sale",
+        "confirm_pickup",
+        "reset_demo",
+    ):
         assert by_name[name].annotations.destructive_hint is True
     assert by_name["update_stock"].annotations.idempotent_hint is True
 
@@ -278,6 +286,11 @@ async def test_write_tools_call_expected_endpoints_when_enabled(
         "/retailer/reservations/FF-1002/confirm",
         {"reservation": {"reference": "FF-1002", "status": "completed"}, "lot": {"id": 9}},
     )
+    api.route(
+        "POST",
+        "/retailer/pickups/confirm",
+        {"reservation": {"reference": "FF-1002", "status": "completed"}, "lot": {"id": 9}},
+    )
     api.route("POST", "/demo/reset", {"ok": True})
 
     settings = make_settings(api_token=TOKEN, allow_writes=True)
@@ -288,10 +301,13 @@ async def test_write_tools_call_expected_endpoints_when_enabled(
         cancelled = await client.call_tool("cancel_reservation", {"reference": "ff-1002"})
         updated = await client.call_tool("update_stock", {"lot_id": 9, "on_hand_boxes": 12})
         sold_out = await client.call_tool("mark_sold_out", {"lot_id": 9})
-        confirmed = await client.call_tool("confirm_sale", {"reference": "FF-1002"})
+        confirmed = await client.call_tool(
+            "confirm_sale", {"reference": "FF-1002", "pickup_code": "ABCD2345"}
+        )
+        pickup = await client.call_tool("confirm_pickup", {"pickup_code": "abcd2345"})
         reset = await client.call_tool("reset_demo", {})
 
-    for result in (created, cancelled, updated, sold_out, confirmed, reset):
+    for result in (created, cancelled, updated, sold_out, confirmed, pickup, reset):
         assert result.is_error is False, _text(result)
     assert created.structured_content == {"reference": "FF-1002", "status": "reserved"}
     assert reset.structured_content == {"ok": True}
@@ -302,6 +318,7 @@ async def test_write_tools_call_expected_endpoints_when_enabled(
         ("PUT", "/api/retailer/lots/9/stock"),
         ("POST", "/api/retailer/lots/9/sold-out"),
         ("POST", "/api/retailer/reservations/FF-1002/confirm"),
+        ("POST", "/api/retailer/pickups/confirm"),
         ("POST", "/api/demo/reset"),
     ]
     assert api.request_bodies[0] == {
@@ -312,6 +329,8 @@ async def test_write_tools_call_expected_endpoints_when_enabled(
     assert api.request_bodies[1] is None
     assert api.request_bodies[2] == {"on_hand_boxes": 12}
     assert api.request_bodies[3] is None
+    assert api.request_bodies[4] == {"pickup_code": "ABCD2345"}
+    assert api.request_bodies[5] == {"pickup_code": "ABCD2345"}
     assert all(
         request.headers["authorization"] == f"Bearer {TOKEN}" for request in api.requests
     )
@@ -328,7 +347,10 @@ async def test_write_tools_require_token_before_any_request(
             await client.call_tool("cancel_reservation", {"reference": "FF-1001"}),
             await client.call_tool("update_stock", {"lot_id": 9, "on_hand_boxes": 12}),
             await client.call_tool("mark_sold_out", {"lot_id": 9}),
-            await client.call_tool("confirm_sale", {"reference": "FF-1001"}),
+            await client.call_tool(
+                "confirm_sale", {"reference": "FF-1001", "pickup_code": "ABCD2345"}
+            ),
+            await client.call_tool("confirm_pickup", {"pickup_code": "ABCD2345"}),
             await client.call_tool("reset_demo", {}),
         ]
 

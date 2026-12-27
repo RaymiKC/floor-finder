@@ -12,7 +12,7 @@ interface RequireRoleProps {
 }
 
 export function RequireRole({ roles, children }: RequireRoleProps) {
-  const { user, initializing } = useAuth();
+  const { user, initializing, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -33,7 +33,7 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   if (!roles.includes(user.role)) {
     const requiredLabel =
       roles.length === 1 ? roleLabel(roles[0]).toLowerCase() : 'authorized';
-    const article = requiredLabel === 'admin' ? 'an' : 'a';
+    const article = requiredLabel === 'admin' || requiredLabel === 'authorized' ? 'an' : 'a';
 
     return (
       <div className="page page--customer guard-page">
@@ -49,13 +49,14 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
           </h1>
           <p>
             You are signed in as {user.full_name} ({roleLabel(user.role)}). Sign in with{' '}
-            {article} {requiredLabel} account to continue; your current session will be replaced.
+            {article} {requiredLabel} account to continue.
           </p>
           <div className="guard-card__actions">
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => {
+              onClick={async () => {
+                await logout();
                 navigate(`/login?next=${encodeURIComponent(next)}&reason=role`);
               }}
             >

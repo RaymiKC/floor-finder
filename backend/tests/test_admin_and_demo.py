@@ -29,7 +29,8 @@ def test_admin_tracks_reserved_then_completed_once(
     client: TestClient, customer_headers, retailer_headers, admin_headers
 ):
     natural = find_offer(client)
-    reserve(client, natural["id"], headers=customer_headers)
+    created = reserve(client, natural["id"], headers=customer_headers).json()
+    pickup_code = created["pickup_code"]
 
     reserved = _overview(client, admin_headers)
     assert reserved["metrics"]["total_reservations"] == 1
@@ -53,7 +54,9 @@ def test_admin_tracks_reserved_then_completed_once(
     assert referral["completed_at"] is None
 
     confirm = client.post(
-        "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+        "/api/retailer/reservations/FF-10245/confirm",
+        headers=retailer_headers,
+        json={"pickup_code": pickup_code},
     )
     assert confirm.status_code == 200, confirm.text
 
@@ -71,7 +74,9 @@ def test_admin_tracks_reserved_then_completed_once(
 
     # Re-confirming the same pickup must never count the commission twice.
     again = client.post(
-        "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+        "/api/retailer/reservations/FF-10245/confirm",
+        headers=retailer_headers,
+        json={"pickup_code": pickup_code},
     )
     assert again.status_code == 200
     reconfirmed = _overview(client, admin_headers)
@@ -109,10 +114,8 @@ def test_admin_combines_multiple_referrals_with_rounding(
 ):
     natural = find_offer(client)
     smoked = find_offer(client, "Smoked Walnut")
-    assert (
-        reserve(client, natural["id"], headers=customer_headers).json()["reference"]
-        == "FF-10245"
-    )
+    first = reserve(client, natural["id"], headers=customer_headers).json()
+    assert first["reference"] == "FF-10245"
     second = reserve(client, smoked["id"], headers=customer_headers).json()
     assert second["reference"] == "FF-10246"
     assert second["project_total"] == 2557.5
@@ -121,7 +124,9 @@ def test_admin_combines_multiple_referrals_with_rounding(
 
     assert (
         client.post(
-            "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+            "/api/retailer/reservations/FF-10245/confirm",
+            headers=retailer_headers,
+            json={"pickup_code": first["pickup_code"]},
         ).status_code
         == 200
     )
@@ -139,7 +144,7 @@ def test_reset_restores_stock_references_and_admin_state(
     client: TestClient, customer_headers, retailer_headers, admin_headers
 ):
     natural = find_offer(client)
-    reserve(client, natural["id"], headers=customer_headers)
+    created = reserve(client, natural["id"], headers=customer_headers).json()
     assert (
         client.put(
             f"/api/retailer/lots/{natural['id']}/stock",
@@ -150,7 +155,9 @@ def test_reset_restores_stock_references_and_admin_state(
     )
     assert (
         client.post(
-            "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+            "/api/retailer/reservations/FF-10245/confirm",
+            headers=retailer_headers,
+            json={"pickup_code": created["pickup_code"]},
         ).status_code
         == 200
     )

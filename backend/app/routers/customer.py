@@ -10,6 +10,16 @@ from ..database import get_db
 router = APIRouter(tags=["Customer"])
 
 
+@router.get("/stores", response_model=list[schemas.StoreSummary])
+def list_stores(db: Session = Depends(get_db)) -> list[schemas.StoreSummary]:
+    return services.list_public_stores(db)
+
+
+@router.get("/stores/{slug}", response_model=schemas.StoreDetail)
+def get_store(slug: str, db: Session = Depends(get_db)) -> schemas.StoreDetail:
+    return services.get_public_store(db, slug)
+
+
 @router.get("/meta", response_model=schemas.MetaOut)
 def get_meta(db: Session = Depends(get_db)) -> schemas.MetaOut:
     return services.get_meta(db)
@@ -46,6 +56,18 @@ def get_offer(
     )
 
 
+@router.get(
+    "/reservations",
+    response_model=list[schemas.ReservationOut],
+    summary="List your reservations",
+)
+def list_reservations(
+    current_user: models.User = Depends(require_role("customer")),
+    db: Session = Depends(get_db),
+) -> list[schemas.ReservationOut]:
+    return services.list_customer_reservations(db, current_user)
+
+
 @router.post(
     "/reservations",
     response_model=schemas.ReservationOut,
@@ -71,6 +93,19 @@ def get_reservation(
     db: Session = Depends(get_db),
 ) -> schemas.ReservationOut:
     return services.get_reservation_for_user(db, reference, current_user)
+
+
+@router.post(
+    "/reservations/{reference}/pay",
+    response_model=schemas.PayResponse,
+    summary="Start or retry the deposit payment",
+)
+def pay_reservation(
+    reference: str,
+    current_user: models.User = Depends(require_role("customer")),
+    db: Session = Depends(get_db),
+) -> schemas.PayResponse:
+    return services.pay_reservation(db, reference, current_user)
 
 
 @router.post(

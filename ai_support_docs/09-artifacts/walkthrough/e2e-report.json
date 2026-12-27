@@ -1,534 +1,1686 @@
 {
-  "generatedAt": "2026-12-26T20:32:41.375Z",
-  "startedAt": "2026-12-26T20:31:32.872Z",
-  "durationMs": 68502,
+  "generatedAt": "2026-12-27T01:39:56.815Z",
+  "startedAt": "2026-12-27T01:37:56.756Z",
+  "durationMs": 120057,
   "status": "passed",
   "error": null,
+  "command": "cd e2e; npm run walkthrough",
   "webUrl": "http://127.0.0.1:5173",
+  "demoWebUrl": "http://127.0.0.1:5174",
   "apiOrigin": "http://127.0.0.1:8000",
   "browser": "159.0.8154.113",
+  "serverModes": {
+    "api": "started",
+    "web": "started"
+  },
+  "flow": {
+    "productionUi": "VITE_DEMO_MODE=false",
+    "demoModePass": "VITE_DEMO_MODE=true",
+    "mobileWidths": [
+      390,
+      360
+    ],
+    "paymentsProvider": "manual",
+    "environment": "development"
+  },
   "totals": {
-    "checks": 64,
-    "passed": 64,
+    "checks": 236,
+    "passed": 236,
     "failed": 0
   },
   "checks": [
     {
-      "step": "Page 1 - Public home and demo guide",
+      "step": "Setup - Clean screenshots and launch fresh API and web app",
+      "name": "API is ready in development with the manual payment provider",
+      "passed": true,
+      "detail": "{\"status\":\"ok\",\"version\":\"1.0.0\",\"environment\":\"development\",\"payments_provider\":\"manual\"}"
+    },
+    {
+      "step": "Setup - Clean screenshots and launch fresh API and web app",
+      "name": "demo data reset before the run",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Home and production chrome",
       "name": "public search landing renders",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 1 - Public home and demo guide",
+      "step": "Public - Home and production chrome",
       "name": "guest header shows Sign in",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 1 - Public home and demo guide",
+      "step": "Public - Home and production chrome",
+      "name": "production UI hides demo chrome",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Home and production chrome",
       "name": "sample search defaults are loaded",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 1 - Public home and demo guide",
-      "name": "demo guide opens",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 1 - Public home and demo guide",
-      "name": "guest sees reset restricted to Admin",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 1 - Search validation and submit",
+      "step": "Public - Search validation and submit",
       "name": "empty area is rejected with inline validation",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 2 - Compare offers, sorting and navigation",
+      "step": "Public - Offers list, lowest total and sorting",
       "name": "three matching offers are shown",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 2 - Compare offers, sorting and navigation",
-      "name": "Natural Oak is the lowest whole-box total at $2,200",
+      "step": "Public - Offers list, lowest total and sorting",
+      "name": "offers list contains three cards",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 2 - Compare offers, sorting and navigation",
+      "step": "Public - Offers list, lowest total and sorting",
+      "name": "Natural Oak is badged Lowest total at $2,200 with $110 deposit and $2,090 balance",
+      "passed": true,
+      "detail": "LOWEST TOTAL CLEARANCE 30 boxes available Natural Oak Westside Floors · Mississauga $4.00 / sq. ft. 22 boxes × 25 sq. ft. × $4.00 WHOLE-BOX TOTAL $2,200 Checked 12 min ago View deal Reserve today for "
+    },
+    {
+      "step": "Public - Offers list, lowest total and sorting",
       "name": "sort by most stock moves Smoked Walnut first",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 2 - Compare offers, sorting and navigation",
+      "step": "Public - Offers list, lowest total and sorting",
       "name": "sort by lowest total restores Natural Oak first",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 3 - Offer detail as guest and login redirect",
+      "step": "Public - Offer detail",
       "name": "reserve screen shows 22 boxes, $2,200 total and $110 deposit",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 3 - Offer detail as guest and login redirect",
+      "step": "Public - Offer detail",
       "name": "balance and coverage are shown",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 4 - Login page, failed login, customer sign-in",
-      "name": "three demo role cards are shown",
+      "step": "Public - Offer detail",
+      "name": "sticky reserve bar stays hidden on desktop",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 4 - Login page, failed login, customer sign-in",
-      "name": "demo customer email is visible",
+      "step": "Public - Store directory and store detail",
+      "name": "/stores renders heading \"Stores near you.\"",
+      "passed": true,
+      "detail": "Stores near you."
+    },
+    {
+      "step": "Public - Store directory and store detail",
+      "name": "/stores shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Public - Store directory and store detail",
+      "name": "store directory lists six stores",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 4 - Login page, failed login, customer sign-in",
+      "step": "Public - Store directory and store detail",
+      "name": "city filter narrows the directory to Brampton stores",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Store directory and store detail",
+      "name": "clearing the city filter restores all stores",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Store directory and store detail",
+      "name": "store detail lists its active lots and pickup details",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Store directory and store detail",
+      "name": "Westside Mississauga shows two active lots",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/how-it-works renders heading \"Local flooring, with no surprises.\"",
+      "passed": true,
+      "detail": "Local flooring, with no surprises."
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/how-it-works shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/for-stores renders heading \"Move slow stock without a listing fee.\"",
+      "passed": true,
+      "detail": "Move slow stock without a listing fee."
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/for-stores shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/faq renders heading \"Frequently asked questions.\"",
+      "passed": true,
+      "detail": "Frequently asked questions."
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/faq shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "FAQ renders its question accordion",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/contact renders heading \"We are here to help.\"",
+      "passed": true,
+      "detail": "We are here to help."
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/contact shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/terms renders heading \"Terms of service\"",
+      "passed": true,
+      "detail": "Terms of service"
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/terms shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/privacy renders heading \"Privacy policy\"",
+      "passed": true,
+      "detail": "Privacy policy"
+    },
+    {
+      "step": "Public - Trust, help and legal pages",
+      "name": "/privacy shows the expected content",
+      "passed": true,
+      "detail": "missing: "
+    },
+    {
+      "step": "Auth - Production login, wrong password and registration",
+      "name": "production login hides demo accounts, cards and demo notes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Auth - Production login, wrong password and registration",
+      "name": "production login shows the trust aside",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Auth - Production login, wrong password and registration",
       "name": "wrong password shows a generic error",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 4 - Login page, failed login, customer sign-in",
-      "name": "customer session is shown in the header",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 4 - Login page, failed login, customer sign-in",
-      "name": "signed-in customer sees the reserve button",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 5 - Reserve and pickup pass",
-      "name": "pickup pass shows FF-10245 and the full price breakdown",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 5 - Reserve and pickup pass",
-      "name": "pickup pass renders a QR code",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 6 - Customer-to-retailer role switch login",
-      "name": "role switch explains the session replacement",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer inventory and assigned store",
-      "name": "retailer is scoped to the assigned store",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer inventory and assigned store",
-      "name": "retailer session is shown in the header",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer inventory and assigned store",
-      "name": "retailer sees the active FF-10245 hold",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer inventory and assigned store",
-      "name": "Natural Oak starts at 30 on hand / 22 held / 8 available",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer pickup pass role actions",
-      "name": "retailer pickup pass hides the customer cancel action",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer edit quantity and held-stock protection",
-      "name": "valid quantity edit updates on hand and available counts",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer edit quantity and held-stock protection",
-      "name": "quantity below held boxes is rejected",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer edit quantity and held-stock protection",
-      "name": "quantity restored to 30 on hand / 22 held / 8 available",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer mark sold out on Coastal Oak",
-      "name": "sold-out confirmation opens",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Retailer mark sold out on Coastal Oak",
-      "name": "sold-out lot shows zero stock and Sold out",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Simulated QR scan and confirm sale",
-      "name": "scan modal shows FF-10245 with sale value",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Simulated QR scan and confirm sale",
-      "name": "sale confirmation releases the hold and leaves 8 / 0 / 8",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 7 - Simulated QR scan and confirm sale",
-      "name": "completed reservation appears in recent activity",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 8 - Admin referral earnings",
-      "name": "admin KPI cards show $2,200 in completed sales and $110 commission earned",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 8 - Admin referral earnings",
-      "name": "FF-10245 referral row is Completed and Earned",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 8 - Admin referral earnings",
-      "name": "admin ledger contains one referral",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 8 - Admin pickup pass role actions",
-      "name": "admin pickup pass hides the customer cancel action",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "API function - idempotent confirmation does not double-count commission",
-      "name": "repeat confirm returns 200",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "API function - idempotent confirmation does not double-count commission",
-      "name": "commission stays $110 and sales stay $2,200 after repeat confirm",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "API function - idempotent confirmation does not double-count commission",
-      "name": "admin page still shows one referral and $110 after reload",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 9 - Admin demo guide and reset",
-      "name": "Admin sees the demo reset control",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 9 - Admin demo guide and reset",
-      "name": "reset signs the admin out",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 9 - Admin demo guide and reset",
-      "name": "reset restores Natural Oak stock to 30 available",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 9 - Admin demo guide and reset",
-      "name": "reset restores Coastal Oak stock to 60",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "step": "Page 10 - Customer self-registration and sign out",
+      "step": "Auth - Production login, wrong password and registration",
       "name": "new customer is registered and signed in",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 10 - Customer self-registration and sign out",
-      "name": "sign out returns the header to guest state",
+      "step": "Auth - Refresh cookie and browser storage",
+      "name": "refresh cookie is set HttpOnly, SameSite=Lax, scoped to /api/auth",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 11 - Route guard and role enforcement",
-      "name": "guest visiting /admin is redirected to login",
+      "step": "Auth - Refresh cookie and browser storage",
+      "name": "refresh cookie is non-secure in local development",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 11 - Route guard and role enforcement",
-      "name": "customer attempting /admin sees the access-restricted screen",
+      "step": "Auth - Refresh cookie and browser storage",
+      "name": "no access token is persisted in localStorage or sessionStorage",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 11 - Route guard and role enforcement",
-      "name": "Switch account opens role sign-in with explanation",
+      "step": "Auth - Refresh cookie and browser storage",
+      "name": "refresh endpoint renews the session after reload (200)",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 12 - Swagger UI with OAuth2 authorization",
-      "name": "Swagger UI loads",
+      "step": "Auth - Refresh cookie and browser storage",
+      "name": "signed-in customer survives a full page reload via the refresh cookie",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 12 - Swagger UI with OAuth2 authorization",
-      "name": "Authorize control is present",
+      "step": "Customer - Account settings",
+      "name": "account page shows the signed-in email",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 12 - Swagger UI with OAuth2 authorization",
-      "name": "Swagger OAuth2 password form submitted",
+      "step": "Customer - Account settings",
+      "name": "customer can save profile contact details",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Page 12 - Swagger UI with OAuth2 authorization",
-      "name": "authorized Swagger Execute returns 200",
-      "passed": true,
-      "detail": "200"
-    },
-    {
-      "step": "Page 12 - Swagger UI with OAuth2 authorization",
-      "name": "Swagger response shows live admin referral metrics",
+      "step": "Customer - Reserve and pickup pass",
+      "name": "pickup pass shows FF-10245 and the full price breakdown",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile login: no horizontal overflow (390 <= 390)",
+      "step": "Customer - Reserve and pickup pass",
+      "name": "confirmation flow states the hold is active",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile home: no horizontal overflow (390 <= 390)",
+      "step": "Customer - Reserve and pickup pass",
+      "name": "manual payment provider explains the in-store deposit",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile offers: no horizontal overflow (390 <= 390)",
+      "step": "Customer - Reserve and pickup pass",
+      "name": "pickup pass shows Reserved and Deposit due in store badges",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile reserve: no horizontal overflow (390 <= 390)",
+      "step": "Customer - Reserve and pickup pass",
+      "name": "pickup pass shows an 8-character pickup code",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile reservation: no horizontal overflow (390 <= 390)",
+      "step": "Customer - Reserve and pickup pass",
+      "name": "pickup pass renders a QR code",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile retailer: no horizontal overflow (390 <= 390)",
+      "step": "Customer - My reservations",
+      "name": "My reservations lists the new hold",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile admin: no horizontal overflow (390 <= 390)",
+      "step": "Customer - My reservations",
+      "name": "active reservation offers Show pickup code",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile admin shows completed FF-10245, $2,200 sale and $110 commission",
+      "step": "Customer - My reservations",
+      "name": "active filter count shows one reservation",
       "passed": true,
       "detail": ""
     },
     {
-      "step": "Mobile pass - complete sample flow",
-      "name": "mobile admin reset restores clean state and signs out",
+      "step": "Customer - My reservations",
+      "name": "reservation flow stores no tokens in localStorage or sessionStorage",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Sign in, assigned store and active hold",
+      "name": "retailer is scoped to the assigned store",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Sign in, assigned store and active hold",
+      "name": "retailer session is shown in the header",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Sign in, assigned store and active hold",
+      "name": "retailer sees the active FF-10245 hold with customer and boxes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Sign in, assigned store and active hold",
+      "name": "retailer hold card does not expose the customer pickup code",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Sign in, assigned store and active hold",
+      "name": "retailer has no store switcher for other stores",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Reservation view omits pickup code",
+      "name": "retailer pickup pass explains codes are customer-only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Reservation view omits pickup code",
+      "name": "retailer pickup pass does not render the customer pickup code",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Reservation view omits pickup code",
+      "name": "retailer pickup pass hides the customer cancel action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Catalogue and held-stock protection",
+      "name": "Natural Oak shows 30 on hand / 22 held / 8 available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Catalogue and held-stock protection",
+      "name": "catalogue explains the active hold on Natural Oak",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Catalogue and held-stock protection",
+      "name": "stock edit below held boxes is rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Catalogue and held-stock protection",
+      "name": "deactivate explains that active holds block removal",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Catalogue and held-stock protection",
+      "name": "deactivate lot is disabled while boxes are held",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Pickup code confirmation",
+      "name": "wrong pickup code is rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Pickup code confirmation",
+      "name": "customer pickup code completes the sale and shows the receipt",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Pickup code confirmation",
+      "name": "receipt shows 8 boxes remaining after pickup",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Pickup code confirmation",
+      "name": "completed reservation appears in recent activity as Picked up",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Pickup code confirmation",
+      "name": "active hold is released from the pickup queue",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Pickup code confirmation",
+      "name": "Natural Oak stock is 8 on hand / 0 held / 8 available after pickup",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "add lot dialog opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "add lot validates required fields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "new lot is created with its SKU and 12 available boxes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "new lot appears in public shopper search with 12 available boxes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "edit lot dialog opens with the lot data",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "edit lot saves the new price",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "stock edit updates the test lot to 15 available boxes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "sold-out confirmation opens for the test lot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "test lot is marked sold out with zero stock",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "deactivate confirmation opens for the test lot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - Create, edit, stock and sold-out test lot",
+      "name": "test lot is deactivated and hidden from shopper search",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - CSV import with valid and invalid rows",
+      "name": "CSV import reports one row created and one row rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - CSV import with valid and invalid rows",
+      "name": "CSV import identifies the invalid row while keeping valid rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - CSV import with valid and invalid rows",
+      "name": "valid CSV row creates the imported lot with 9 available boxes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - CSV import with valid and invalid rows",
+      "name": "imported test lot is deactivated to keep shopper data clean",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Retailer - CSV import with valid and invalid rows",
+      "name": "deactivated test lots do not appear in shopper search",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Overview and metrics",
+      "name": "production admin workspace has no demo guide or role switcher",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Overview and metrics",
+      "name": "overview shows one completed reservation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Overview and metrics",
+      "name": "overview shows $2,200 in completed sales",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Overview and metrics",
+      "name": "overview shows $110 commission earned",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Overview and metrics",
+      "name": "pending commission is $0 after pickup",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Overview and metrics",
+      "name": "overview latest reservations shows the completed FF-10245 sale",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Idempotent pickup confirmation",
+      "name": "repeat pickup confirmation returns 200 (idempotent)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Idempotent pickup confirmation",
+      "name": "repeat confirmation still reports the reservation as completed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Idempotent pickup confirmation",
+      "name": "commission stays $110 and sales stay $2,200 after repeat confirm",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Idempotent pickup confirmation",
+      "name": "admin overview still shows $110 and one referral after reload",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Stores tab",
+      "name": "Stores tab lists the store network",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Stores tab",
+      "name": "Stores tab lists the seed stores",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Stores tab",
+      "name": "Stores tab exposes Add store",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Accounts tab",
+      "name": "Accounts tab lists the demo retailer, admin and the new customer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Accounts tab",
+      "name": "Accounts tab exposes Create account",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Ledger and CSV export",
+      "name": "ledger contains one reservation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Ledger and CSV export",
+      "name": "ledger row shows the completed FF-10245 sale and $110 earned commission",
+      "passed": true,
+      "detail": "FF-10245 Natural Oak · 22 boxes Walkthrough Tester · walkthrough.1798335476782@floorfinder.demo Westside Floors Mississauga $2,200 $110 deposit $110 EARNED Picked up Deposit due in store Dec 26, 9:38 "
+    },
+    {
+      "step": "Admin - Ledger and CSV export",
+      "name": "ledger row includes the customer email",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Ledger and CSV export",
+      "name": "manual in-store deposit correctly offers no refund action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Ledger and CSV export",
+      "name": "ledger export downloads floorfinder-reservations.csv",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Admin - Ledger and CSV export",
+      "name": "exported CSV contains the completed reservation, commission and customer email",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Password help - Forgot password and reset pages",
+      "name": "forgot-password returns the generic 202 response",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Password help - Forgot password and reset pages",
+      "name": "forgot-password confirmation reveals no token or reset link",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Password help - Forgot password and reset pages",
+      "name": "unknown email receives the same generic response",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Password help - Forgot password and reset pages",
+      "name": "forgot-password validates the email field",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Password help - Forgot password and reset pages",
+      "name": "reset-password without a token shows the invalid link state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Password help - Forgot password and reset pages",
+      "name": "reset-password rejects an invalid token with the safe error state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo mode shows the role switcher",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo mode shows the demo guide button",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo mode footer labels the prototype data",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo guide opens and restricts reset for guests",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo login shows three demo role cards",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo role card fills the admin email",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Demo mode - Demo chrome and guidance",
+      "name": "demo mode signed-in admin sees the Reset demo control",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "mobile 390 /: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "mobile 390 /: 29 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "mobile menu button reports expanded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "mobile drawer lists navigation, auth and policy links",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "mobile 390 open drawer: 44 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "Escape closes the mobile drawer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest home, drawer and sticky offer action",
+      "name": "focus returns to the menu button after the drawer closes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /offers?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /offers?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: 16 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /offers/2?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "offer detail shows the sticky mobile action bar",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "guest sticky action bar is pinned inside the viewport",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "guest sticky action prompts sign in with the deposit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "guest sticky primary button meets the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 offer detail: 15 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /stores: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /stores: 20 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /stores/westside-mississauga: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /stores/westside-mississauga: 16 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /how-it-works: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /for-stores: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /faq: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /contact: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /terms: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /privacy: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /login: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /login: 18 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /register: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /register: 19 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /forgot-password: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /reset-password: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /register: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 390px guest routes, offer detail and sticky bar",
+      "name": "mobile 390 /register: 19 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /: 29 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /offers?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /offers?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: 16 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /offers/2?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /offers/2?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: 15 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /stores: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /stores/westside-mississauga: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /how-it-works: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /for-stores: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /faq: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /contact: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /terms: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /privacy: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /login: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /login: 18 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /register: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /forgot-password: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - 360px guest routes",
+      "name": "mobile 360 /reset-password: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 390 /account/reservations: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 390 /account/reservations: 21 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "customer mobile bottom navigation is visible",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "bottom navigation shows Search, Stores, Reservations and Account",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile My reservations lists FF-10245",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 390 /reservation/FF-10245: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 390 /reservation/FF-10245: 20 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "completed reservation still shows the customer pickup code",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "reservation shows a sticky mobile action bar",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "completed reservation sticky action offers directions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "reservation sticky primary action meets the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 390 /account: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 390 /account: 25 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /offers?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /offers/2?city=Mississauga&type=Engineered%20hardwood&area=500&waste=10: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /account: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /account/reservations: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /account/reservations: 21 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /reservation/FF-10245: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Customer login, reservations and pickup pass",
+      "name": "mobile 360 /reservation/FF-10245: 20 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 390 /retailer: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 390 /retailer: 16 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 390 /retailer?tab=catalogue: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 390 /retailer?tab=catalogue: 31 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 390 /retailer?tab=store: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 390 /retailer?tab=store: 15 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 360 /retailer: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 360 /retailer: 16 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 360 /retailer?tab=catalogue: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 360 /retailer?tab=catalogue: 31 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 360 /retailer?tab=store: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Retailer workspace at 390px and 360px",
+      "name": "mobile 360 /account: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin: 15 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin?tab=stores: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin?tab=accounts: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin?tab=ledger: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /admin?tab=ledger: 19 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /account: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 390 /stores: no horizontal overflow (390 <= 390)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile ledger card shows FF-10245",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile ledger exposes Export CSV",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin: 15 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin?tab=stores: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin?tab=accounts: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin?tab=ledger: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /admin?tab=ledger: 19 interactive controls meet the 44px tap-target minimum",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /account: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Mobile - Admin workspace at 390px and 360px",
+      "name": "mobile 360 /stores: no horizontal overflow (360 <= 360)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "test lots were already deactivated before cleanup (0 extra deactivated)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "admin-only API demo reset restores the seeded demo state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "demo reset restores Natural Oak to 30 on hand / 0 held / 30 available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "demo reset restores Coastal Oak to 60 available boxes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "no active E2E test lot appears in shopper search after cleanup",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "demo reset clears reservations, sales and commission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "step": "Cleanup - Admin demo reset and clean data verification",
+      "name": "walkthrough test lots exist only as inactive catalogue entries",
       "passed": true,
       "detail": ""
     },
     {
       "step": "Final console check",
-      "name": "no browser console errors ()",
+      "name": "no unexpected browser console or page errors recorded (0)",
       "passed": true,
       "detail": ""
     }
   ],
   "screenshots": [
     {
-      "name": "01-public-home",
-      "file": "screenshots/01-public-home.png",
+      "name": "desktop-01-home",
+      "file": "screenshots/desktop-01-home.png",
       "fullPage": false
     },
     {
-      "name": "02-offers",
-      "file": "screenshots/02-offers.png",
+      "name": "desktop-02-offers",
+      "file": "screenshots/desktop-02-offers.png",
       "fullPage": true
     },
     {
-      "name": "03-offer-detail-guest",
-      "file": "screenshots/03-offer-detail-guest.png",
+      "name": "desktop-03-offer-detail",
+      "file": "screenshots/desktop-03-offer-detail.png",
       "fullPage": true
     },
     {
-      "name": "04-login",
-      "file": "screenshots/04-login.png",
-      "fullPage": false
-    },
-    {
-      "name": "05-offer-detail-customer",
-      "file": "screenshots/05-offer-detail-customer.png",
+      "name": "desktop-04-stores",
+      "file": "screenshots/desktop-04-stores.png",
       "fullPage": true
     },
     {
-      "name": "06-reservation",
-      "file": "screenshots/06-reservation.png",
+      "name": "desktop-05-store-detail",
+      "file": "screenshots/desktop-05-store-detail.png",
       "fullPage": true
     },
     {
-      "name": "07-login-switch",
-      "file": "screenshots/07-login-switch.png",
+      "name": "desktop-06-login",
+      "file": "screenshots/desktop-06-login.png",
       "fullPage": false
     },
     {
-      "name": "08-retailer-hold",
-      "file": "screenshots/08-retailer-hold.png",
+      "name": "desktop-07-account",
+      "file": "screenshots/desktop-07-account.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-08-reservation",
+      "file": "screenshots/desktop-08-reservation.png",
       "fullPage": true
     },
     {
-      "name": "09-edit-protected",
-      "file": "screenshots/09-edit-protected.png",
-      "fullPage": false
-    },
-    {
-      "name": "10-retailer-coastal-soldout",
-      "file": "screenshots/10-retailer-coastal-soldout.png",
+      "name": "desktop-09-my-reservations",
+      "file": "screenshots/desktop-09-my-reservations.png",
       "fullPage": true
     },
     {
-      "name": "11-scan-modal",
-      "file": "screenshots/11-scan-modal.png",
-      "fullPage": false
-    },
-    {
-      "name": "12-retailer-sold",
-      "file": "screenshots/12-retailer-sold.png",
+      "name": "desktop-10-retailer-pickups",
+      "file": "screenshots/desktop-10-retailer-pickups.png",
       "fullPage": true
     },
     {
-      "name": "13-admin-referrals",
-      "file": "screenshots/13-admin-referrals.png",
+      "name": "desktop-11-retailer-reservation-view",
+      "file": "screenshots/desktop-11-retailer-reservation-view.png",
       "fullPage": true
     },
     {
-      "name": "14-demo-guide-admin",
-      "file": "screenshots/14-demo-guide-admin.png",
-      "fullPage": false
-    },
-    {
-      "name": "15-home-after-reset",
-      "file": "screenshots/15-home-after-reset.png",
-      "fullPage": false
-    },
-    {
-      "name": "16-register",
-      "file": "screenshots/16-register.png",
-      "fullPage": false
-    },
-    {
-      "name": "17-forbidden",
-      "file": "screenshots/17-forbidden.png",
-      "fullPage": false
-    },
-    {
-      "name": "18-swagger",
-      "file": "screenshots/18-swagger.png",
-      "fullPage": false
-    },
-    {
-      "name": "19-swagger-authorized",
-      "file": "screenshots/19-swagger-authorized.png",
-      "fullPage": false
-    },
-    {
-      "name": "20-mobile-login",
-      "file": "screenshots/20-mobile-login.png",
+      "name": "desktop-12-retailer-catalogue",
+      "file": "screenshots/desktop-12-retailer-catalogue.png",
       "fullPage": true
     },
     {
-      "name": "21-mobile-home-customer",
-      "file": "screenshots/21-mobile-home-customer.png",
+      "name": "desktop-13-held-stock-protected",
+      "file": "screenshots/desktop-13-held-stock-protected.png",
       "fullPage": false
     },
     {
-      "name": "22-mobile-offers",
-      "file": "screenshots/22-mobile-offers.png",
+      "name": "desktop-14-deactivate-blocked",
+      "file": "screenshots/desktop-14-deactivate-blocked.png",
       "fullPage": false
     },
     {
-      "name": "23-mobile-reserve",
-      "file": "screenshots/23-mobile-reserve.png",
+      "name": "desktop-15-pickup-wrong-code",
+      "file": "screenshots/desktop-15-pickup-wrong-code.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-16-pickup-confirmed",
+      "file": "screenshots/desktop-16-pickup-confirmed.png",
       "fullPage": true
     },
     {
-      "name": "24-mobile-reservation",
-      "file": "screenshots/24-mobile-reservation.png",
+      "name": "desktop-17-add-lot-dialog",
+      "file": "screenshots/desktop-17-add-lot-dialog.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-18-import-dialog",
+      "file": "screenshots/desktop-18-import-dialog.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-19-import-result",
+      "file": "screenshots/desktop-19-import-result.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-20-admin-overview",
+      "file": "screenshots/desktop-20-admin-overview.png",
       "fullPage": true
     },
     {
-      "name": "25-mobile-retailer",
-      "file": "screenshots/25-mobile-retailer.png",
+      "name": "desktop-21-admin-stores",
+      "file": "screenshots/desktop-21-admin-stores.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-22-admin-accounts",
+      "file": "screenshots/desktop-22-admin-accounts.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-23-admin-ledger",
+      "file": "screenshots/desktop-23-admin-ledger.png",
       "fullPage": true
     },
     {
-      "name": "26-mobile-admin",
-      "file": "screenshots/26-mobile-admin.png",
+      "name": "desktop-24-forgot-password",
+      "file": "screenshots/desktop-24-forgot-password.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-25-reset-password-missing-token",
+      "file": "screenshots/desktop-25-reset-password-missing-token.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-26-reset-password-token-error",
+      "file": "screenshots/desktop-26-reset-password-token-error.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-demo-01-home-chrome",
+      "file": "screenshots/desktop-demo-01-home-chrome.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-demo-02-guide",
+      "file": "screenshots/desktop-demo-02-guide.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-demo-03-login",
+      "file": "screenshots/desktop-demo-03-login.png",
+      "fullPage": false
+    },
+    {
+      "name": "desktop-demo-04-admin-guide",
+      "file": "screenshots/desktop-demo-04-admin-guide.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-01-home",
+      "file": "screenshots/mobile-390-01-home.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-02-drawer",
+      "file": "screenshots/mobile-390-02-drawer.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-03-offers",
+      "file": "screenshots/mobile-390-03-offers.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-04-offer-detail-sticky",
+      "file": "screenshots/mobile-390-04-offer-detail-sticky.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-05-login",
+      "file": "screenshots/mobile-390-05-login.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-360-01-home",
+      "file": "screenshots/mobile-360-01-home.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-06-my-reservations",
+      "file": "screenshots/mobile-390-06-my-reservations.png",
+      "fullPage": true
+    },
+    {
+      "name": "mobile-390-07-reservation",
+      "file": "screenshots/mobile-390-07-reservation.png",
+      "fullPage": true
+    },
+    {
+      "name": "mobile-360-02-reservation",
+      "file": "screenshots/mobile-360-02-reservation.png",
+      "fullPage": false
+    },
+    {
+      "name": "mobile-390-08-retailer-pickups",
+      "file": "screenshots/mobile-390-08-retailer-pickups.png",
+      "fullPage": true
+    },
+    {
+      "name": "mobile-390-09-retailer-catalogue",
+      "file": "screenshots/mobile-390-09-retailer-catalogue.png",
+      "fullPage": true
+    },
+    {
+      "name": "mobile-390-10-admin-overview",
+      "file": "screenshots/mobile-390-10-admin-overview.png",
+      "fullPage": true
+    },
+    {
+      "name": "mobile-390-11-admin-ledger",
+      "file": "screenshots/mobile-390-11-admin-ledger.png",
       "fullPage": true
     }
   ],
-  "browserErrors": []
+  "browserErrors": [],
+  "expectedNetworkFailures": [
+    {
+      "label": "guest /api/auth/refresh: HTTP 401",
+      "count": 51
+    },
+    {
+      "label": "wrong password login: HTTP 401",
+      "count": 1
+    },
+    {
+      "label": "invalid pickup code: HTTP 404",
+      "count": 1
+    },
+    {
+      "label": "invalid reset token: HTTP 400",
+      "count": 1
+    }
+  ],
+  "redaction": "No passwords, access tokens, refresh cookies or connection strings included."
 }

@@ -1,6 +1,6 @@
 # Data model
 
-SQLAlchemy 2 models in `backend/app/models.py`. Schema is created by `init_db()` on startup. There is no migration tool in the prototype. All entities below are `verified` on 2026-12-26.
+SQLAlchemy 2 models in `backend/app/models.py`. Schema is owned by the Alembic baseline `backend/alembic/versions/0001_initial_schema.py` (revision `0001_initial_schema`). Production and staging start the API with `alembic upgrade head`; the local `init_db()` helper creates the same metadata for development and test startup. All entities below are `verified` on 2026-12-27 UTC by 106 tests including `test_migrations.py`, which applies the migration to a fresh database, checks column, index, and unique-constraint parity with the models, inserts rows, and downgrades to base.
 
 ## Entities
 
@@ -14,6 +14,10 @@ SQLAlchemy 2 models in `backend/app/models.py`. Schema is created by `init_db()`
 | city | string(80) | Mississauga or Brampton |
 | address | string(200) | sample address |
 | phone | string(40) | sample phone |
+| description | string(500) nullable | public store description |
+| hours | string(200) nullable | public store hours text |
+| is_active | boolean | default true; inactive stores are hidden from public pages and search |
+| updated_at | timestamptz | default now |
 
 Relationships: one location has many lots. One location may have many retailer users.
 
@@ -22,18 +26,22 @@ Relationships: one location has many lots. One location may have many retailer u
 | Field | Type | Notes |
 | --- | --- | --- |
 | id | integer PK | |
-| slug | string(120) unique | location slug plus image key |
+| slug | string(120) unique | location slug plus product key |
 | location_id | FK `store_locations.id` | cascade delete, indexed |
 | name | string(120) | product name, e.g. Natural Oak |
 | flooring_type | string(80) | Engineered hardwood, Vinyl plank, Laminate |
 | price_per_sqft | numeric(8,2) | check: non-negative |
-| sqft_per_box | integer | default and seed 25, check: positive |
+| sqft_per_box | integer | default 25, check: positive |
 | on_hand_boxes | integer | check: non-negative |
-| image_url | string(200) | `/images/flooring/<key>.webp` |
+| image_url | string(200) | site-relative path or http(s) URL |
 | deal_tag | string(40) | Clearance or Overstock |
-| last_stock_checked_at | timestamptz | updated on stock changes |
+| description | string(500) nullable | lot description |
+| sku | string(60) nullable | unique per store via `uq_flooring_lots_location_sku` |
+| is_active | boolean | default true; inactive lots are hidden from search, quotes, and public store pages |
+| last_stock_checked_at | timestamptz | updated on stock, lot create, and pickup changes |
+| updated_at | timestamptz | default now |
 
-Derived: `held_boxes` equals sum of `quantity_boxes` for `reserved` reservations on the lot. `available_boxes = max(0, on_hand_boxes - held_boxes)`.
+Derived: `held_boxes` is the sum of `quantity_boxes` for active holds on the lot: `reserved` reservations plus `pending_payment` reservations whose `expires_at` is null or in the future. `available_boxes = max(0, on_hand_boxes - held_boxes)`.
 
 ### Reservation (`reservations`)
 
@@ -43,7 +51,14 @@ Derived: `held_boxes` equals sum of `quantity_boxes` for `reserved` reservations
 | reference | string(20) unique | `FF-<sequence>` |
 | lot_id | FK `flooring_lots.id` | on delete restrict, indexed |
 | customer_user_id | FK `users.id` nullable | on delete set null, indexed |
-| status | string(20) | check in `reserved`, `completed`, `cancelled` |
+| status | string(20) | check in `pending_payment`, `reserved`, `completed`, `cancelled`, `expired` |
+| payment_status | string(20) | check in `unpaid`, `paid`, `refund_pending`, `refunded`, `not_required`, `failed` |
+| payment_provider | string(20) | check in `manual`, `stripe` |
+| payment_reference | string(255) nullable | Stripe Checkout Session id, later PaymentIntent id |
+| checkout_url | string(500) nullable | Stripe Checkout URL while payment is pending |
+| pickup_code | string(16) unique nullable | 8-character code from an unambiguous uppercase alphabet |
+| expires_at | timestamptz nullable | unpaid hold expiry for Stripe reservations |
+| paid_at, refunded_at, pickup_verified_at | timestamptz nullable | payment and pickup lifecycle timestamps |
 | customer_name | string(120) | snapshot from the reserving user |
 | area_sqft | numeric(10,2) | requested area |
 | waste_percent | numeric(5,2) | requested waste |
@@ -55,14 +70,7 @@ Derived: `held_boxes` equals sum of `quantity_boxes` for `reserved` reservations
 | commission_amount | numeric(10,2) nullable | set once on completion |
 | created_at, completed_at, cancelled_at | timestamptz | lifecycle timestamps |
 
-Index: `(lot_id, status)`. The reference is unique.
-
-### DemoSequence (`demo_sequences`)
-
-| Field | Type | Notes |
-| --- | --- | --- |
-| name | string(60) PK | `reservation_reference` |
-| next_value | integer | starts at 10245, incremented per reservation, reset by demo reset |
+Indexes: `(lot_id, status)`, `(status, expires_at)`, plus FK indexes. `reference` and `pickup_code` are unique.
 
 ### User (`users`)
 
@@ -71,13 +79,45 @@ Index: `(lot_id, status)`. The reference is unique.
 | id | integer PK | |
 | email | string(254) unique | stored lowercase for comparison |
 | full_name | string(120) | display name |
+| phone | string(40) nullable | optional profile phone |
 | hashed_password | string(255) | Argon2 hash, never plaintext |
 | role | string(20) | check in `customer`, `retailer`, `admin` |
 | location_id | FK `store_locations.id` nullable | on delete set null, set for retailer accounts |
-| is_active | boolean | inactive users cannot sign in |
+| is_active | boolean | inactive users cannot sign in and their refresh tokens are rejected |
+| created_at | timestamptz | |
+| updated_at | timestamptz | default now |
+
+### RefreshToken (`refresh_tokens`)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| id | integer PK | |
+| user_id | FK `users.id` | cascade delete, indexed |
+| token_hash | string(64) unique | SHA-256 hash of the raw cookie value |
+| family_id | string(36) | groups rotated tokens; reuse of a revoked token revokes the family |
+| expires_at | timestamptz | default lifetime 14 days |
+| revoked_at | timestamptz nullable | set on rotation, logout, reuse detection, password reset, or admin account change |
 | created_at | timestamptz | |
 
-Relationship: optional store location for retailers. Password hashes and token values are never documented or logged; only the public demo-only seed password appears in `README.md`.
+Index: `(user_id, family_id)`.
+
+### PasswordResetToken (`password_reset_tokens`)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| id | integer PK | |
+| user_id | FK `users.id` | cascade delete, indexed |
+| token_hash | string(64) unique | SHA-256 hash of the emailed or logged token |
+| expires_at | timestamptz | default 60 minutes |
+| used_at | timestamptz nullable | set when used or superseded by a newer request |
+| created_at | timestamptz | |
+
+### DemoSequence (`demo_sequences`)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| name | string(60) PK | `reservation_reference` |
+| next_value | integer | starts at 10245, incremented per reservation, reset by demo reset |
 
 ## Relationships
 
@@ -85,31 +125,56 @@ Relationship: optional store location for retailers. Password hashes and token v
 StoreLocation 1---* FlooringLot 1---* Reservation
 StoreLocation 1---* User (retailer only)
 User 1---* Reservation (customer_user_id, nullable)
+User 1---* RefreshToken
+User 1---* PasswordResetToken
 DemoSequence (standalone counter)
 ```
 
-## Reservation state machine
+Password hashes, token hashes, pickup codes, and token values are never documented or logged. Only the public demo-only seed password appears in `README.md`.
+
+## Reservation and payment state machine
 
 ```text
-reserved --cancel (owner)--> cancelled
-reserved --confirm sale (owning retailer)--> completed
-cancelled --confirm--> rejected 409
-completed --cancel--> rejected 409
-completed --confirm again--> no-op, returns completed sale
+Stripe create:  pending_payment / unpaid --webhook completed (paid, exact cents, cad)--> reserved / paid
+                                        --webhook expired (current session)-----------> expired / unpaid
+                                        --hold expires--------------------------------> expired / unpaid
+                                        --owner cancel--------------------------------> cancelled / unpaid
+Manual create:  reserved / not_required
+Active hold:    reserved, or pending_payment with expires_at in the future or null
+
+expired / unpaid --webhook completed--> reserved / paid if stock available, else expired / paid (refundable)
+cancelled / unpaid --webhook completed--> cancelled / paid (no hold, refundable)
+reserved / paid (Stripe) --owner pay retry--> previous Checkout Session expired, new pending_payment / unpaid
+reserved / paid or not_required --pickup confirm--> completed (commission recorded once)
+reserved / paid (Stripe) --owner cancel or admin refund--> refunding
+    success --> cancelled / refunded
+    failure --> stays reserved / refund_pending (502 payment_refund_failed)
+cancelled or expired / paid or refund_pending --owner cancel retry or admin refund--> refunded
+completed --cancel or admin refund--> rejected 409
+completed --pickup confirm again--> no-op, returns completed sale
+cancelled or expired --pickup confirm--> rejected 409
 ```
 
-State transitions and stock effects are owned by [business-rules.md](../04-project-context/business-rules.md).
+Expiry is lazy: `expire_stale_reservations` moves `pending_payment` rows with `payment_status` in `unpaid`, `failed`, a non-null `expires_at`, and `expires_at <= now` to `expired`. It runs on reservation, store, inventory, and admin read/write paths; there is no background scheduler yet. Stripe Checkout `expires_at` is set to the hold window plus a 60-second buffer. `payment_status=failed` is modeled but not currently set by the service layer ([KI-036](../07-memory/known-issues.md)). State transitions and stock effects are owned by [business-rules.md](../04-project-context/business-rules.md).
 
 ## Constraints and concurrency
 
-- Check constraints: non-negative on-hand and price, positive box coverage, positive reservation quantity, valid status, valid role.
-- Row locks (`SELECT ... FOR UPDATE`) on lot, reservation, and sequence during reservation create, stock edits, sold-out, confirmation, and reset-sensitive flows.
-- Reservation create rolls back and leaves the sequence untouched when stock is insufficient.
-- Seed data lives in `backend/app/seed_data.py`. Values are summarized in [demo-data.md](../04-project-context/demo-data.md).
-- Tests use a separate database via `TEST_DATABASE_URL`, reset demo state between tests, and delete non-demo users before and after each test so the suite is re-runnable on the same database.
+- Check constraints: non-negative on-hand and price, positive box coverage, positive reservation quantity, valid reservation status, valid payment status, valid payment provider, valid user role.
+- Unique constraints: reservation reference, pickup code, store slug, lot slug, `(location_id, sku)`, user email, refresh token hash, password reset token hash.
+- Row locks (`SELECT ... FOR UPDATE`) on lot, reservation, refresh token, password reset token, and sequence during reservation create, pay, webhook handling, stock edits, sold-out, cancel/refund, pickup confirmation, catalogue updates, and reset-sensitive flows.
+- Reservation create and checkout failure roll back inside the shared write transaction; no sequence value is consumed and no reservation row remains when stock is insufficient or the payment provider errors.
+- Seed data lives in `backend/app/seed_data.py`. Values are summarized in [demo-data.md](../04-project-context/demo-data.md). `seed_if_needed` creates locations and lots only when the database has no locations and creates demo users only when there are no users; the sequence is created if missing.
+- Tests use a separate database via `TEST_DATABASE_URL`, reset demo state between tests, and delete non-demo users and test rows before and after each test so the suite is re-runnable on the same database. CI applies `alembic upgrade head` to the PostgreSQL 17 service before running pytest.
+
+## Migrations
+
+- Baseline revision `0001_initial_schema` creates `demo_sequences`, `store_locations`, `flooring_lots`, `users`, `password_reset_tokens`, `refresh_tokens`, and `reservations` with constraints and indexes. `backend/alembic/env.py` resolves `DATABASE_URL` from the environment, falling back to settings.
+- The backend Docker image runs `alembic upgrade head` before uvicorn. `backend/alembic/env.py` uses `compare_type=True`.
+- `test_migrations.py` is the migration check. Migrations are forward-only in this release per [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md); the baseline downgrade exists and is tested.
+- `backend/scripts/setup_database.py` creates the database when missing, calls `init_db()`, seeds, and prints counts only. `backend/scripts/bootstrap_admin.py` creates or promotes an active admin from `BOOTSTRAP_ADMIN_*` and is idempotent.
 
 ## Known schema limits
 
-- No migration framework. Schema changes rely on fresh databases or manual steps. Production migrations are planned.
-- The in-memory rate limiter is per API process, not shared across workers.
-- `Reservation.customer_user_id` is nullable for legacy rows and set to null if a user is deleted. New authenticated reservations set it.
+- SQLite is not supported; setup rejects non-PostgreSQL URLs and the schema relies on PostgreSQL types, constraints, and row locks.
+- `Reservation.customer_user_id` is nullable for legacy rows and set to null if a user is deleted. New authenticated reservations set it ([KI-009](../07-memory/known-issues.md)).
+- There is no audit-log table and no object-storage metadata table; store and lot images are URLs.

@@ -12,6 +12,8 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    UniqueConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +33,18 @@ class StoreLocation(Base):
     city: Mapped[str] = mapped_column(String(80), nullable=False)
     address: Mapped[str] = mapped_column(String(200), nullable=False)
     phone: Mapped[str] = mapped_column(String(40), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    hours: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+        server_default=func.now(),
+    )
 
     lots: Mapped[list[FlooringLot]] = relationship(back_populates="location")
 
@@ -41,6 +55,7 @@ class FlooringLot(Base):
         CheckConstraint("on_hand_boxes >= 0", name="ck_lot_on_hand_nonnegative"),
         CheckConstraint("price_per_sqft >= 0", name="ck_lot_price_nonnegative"),
         CheckConstraint("sqft_per_box > 0", name="ck_lot_box_coverage_positive"),
+        UniqueConstraint("location_id", "sku", name="uq_flooring_lots_location_sku"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -55,8 +70,20 @@ class FlooringLot(Base):
     on_hand_boxes: Mapped[int] = mapped_column(Integer, nullable=False)
     image_url: Mapped[str] = mapped_column(String(200), nullable=False)
     deal_tag: Mapped[str] = mapped_column(String(40), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    sku: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     last_stock_checked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+        server_default=func.now(),
     )
 
     location: Mapped[StoreLocation] = relationship(back_populates="lots")
@@ -75,6 +102,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer")
     location_id: Mapped[int | None] = mapped_column(
@@ -83,6 +111,13 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+        server_default=func.now(),
     )
 
     location: Mapped[StoreLocation | None] = relationship()
@@ -93,10 +128,20 @@ class Reservation(Base):
     __table_args__ = (
         CheckConstraint("quantity_boxes > 0", name="ck_reservation_quantity_positive"),
         CheckConstraint(
-            "status IN ('reserved', 'completed', 'cancelled')",
+            "status IN ('pending_payment', 'reserved', 'completed', 'cancelled', 'expired')",
             name="ck_reservation_status_valid",
         ),
+        CheckConstraint(
+            "payment_status IN ('unpaid', 'paid', 'refund_pending', 'refunded', "
+            "'not_required', 'failed')",
+            name="ck_reservation_payment_status_valid",
+        ),
+        CheckConstraint(
+            "payment_provider IN ('manual', 'stripe')",
+            name="ck_reservation_payment_provider_valid",
+        ),
         Index("ix_reservations_lot_status", "lot_id", "status"),
+        Index("ix_reservations_status_expires", "status", "expires_at"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -108,6 +153,29 @@ class Reservation(Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="reserved")
+    payment_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unpaid", server_default="unpaid"
+    )
+    payment_provider: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="manual", server_default="manual"
+    )
+    payment_reference: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    checkout_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    pickup_code: Mapped[str | None] = mapped_column(
+        String(16), unique=True, nullable=True
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    paid_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    refunded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    pickup_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     customer_name: Mapped[str] = mapped_column(
         String(120), nullable=False, default="Demo customer"
     )
@@ -131,6 +199,46 @@ class Reservation(Base):
 
     lot: Mapped[FlooringLot] = relationship(back_populates="reservations")
     customer: Mapped[User | None] = relationship()
+
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+    __table_args__ = (Index("ix_refresh_tokens_user_family", "user_id", "family_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    family_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
 
 
 class DemoSequence(Base):

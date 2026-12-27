@@ -4,7 +4,8 @@ Live work state for the Overseer and agents. This folder tracks what is assigned
 
 ## Files
 
-- [active/CONTEXT.md](active/CONTEXT.md): currently active task boards (none at present; the 2026-12-26 phase board is closed).
+- [active/CONTEXT.md](active/CONTEXT.md): currently active task boards.
+- [active/2026-12-26-production-ready.md](active/2026-12-26-production-ready.md): active production-ready phase board.
 - [backlog/CONTEXT.md](backlog/CONTEXT.md): deferred work not yet scheduled.
 - [backlog/post-prototype-production.md](backlog/post-prototype-production.md): production and scale items beyond the prototype phase.
 - Closed phase board: [11-archive/2026-12-26-auth-mcp-icm-walkthrough.md](../11-archive/2026-12-26-auth-mcp-icm-walkthrough.md).

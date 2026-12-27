@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /admin
+Disallow: /retailer
+Disallow: /reservation
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password

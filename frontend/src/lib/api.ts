@@ -1,26 +1,46 @@
 import type {
   AdminOverview,
+  AdminReferral,
+  AdminReservationFilters,
+  AdminUserCreatePayload,
+  AdminUserOut,
+  AdminUserUpdatePayload,
   AuthResponse,
   CompleteSaleResponse,
   LocationInfo,
+  LotImportResult,
+  LotPayload,
+  MessageResponse,
   Meta,
   OfferQuote,
   OfferSummary,
+  PayReservationResponse,
+  ProfileUpdatePayload,
   RegisterPayload,
   Reservation,
   RetailerInventory,
   SearchResponse,
   SortOption,
+  StoreCreatePayload,
+  StoreDetail,
+  StoreOut,
+  StoreSummary,
+  StoreUpdatePayload,
   User,
 } from '../types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '/api';
 export const AUTH_UNAUTHORIZED_EVENT = 'floorfinder:unauthorized';
+export const AUTH_REFRESHED_EVENT = 'floorfinder:refreshed';
 
 let accessToken: string | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return accessToken;
 }
 
 export class ApiError extends Error {
@@ -61,11 +81,67 @@ function extractError(payload: unknown): { detail: string; code?: string } {
       };
     }
   }
-  return { detail: 'Something went wrong. Please try again.' };
+  return { detail: '', code: undefined };
+}
+
+function fallbackMessage(status: number): string {
+  if (status === 401) return 'Your session has expired. Please sign in again.';
+  if (status === 403) return 'You do not have permission to do that.';
+  if (status === 404) return 'We could not find that. It may have been removed.';
+  if (status === 409) return 'That action conflicts with the current state. Please refresh and try again.';
+  if (status === 429) return 'Too many requests. Please wait a minute and try again.';
+  if (status >= 500) return 'The server had a problem. Please try again in a moment.';
+  return 'Something went wrong. Please try again.';
 }
 
 interface RequestOptions {
   skipAuthHandling?: boolean;
+  retryOn401?: boolean;
+}
+
+let refreshPromise: Promise<AuthResponse | null> | null = null;
+
+async function performRefresh(): Promise<AuthResponse | null> {
+  try {
+    const response = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      setAccessToken(null);
+      return null;
+    }
+    const data = (await response.json()) as AuthResponse;
+    setAccessToken(data.access_token);
+    window.dispatchEvent(
+      new CustomEvent(AUTH_REFRESHED_EVENT, { detail: { user: data.user } }),
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export function refreshSession(): Promise<AuthResponse | null> {
+  if (!refreshPromise) {
+    refreshPromise = performRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+function buildHeaders(init: RequestInit | undefined, token: string | null): Record<string, string> {
+  const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(init?.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
+    ...((init?.headers as Record<string, string> | undefined) ?? {}),
+  };
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
 }
 
 async function request<T>(
@@ -73,22 +149,30 @@ async function request<T>(
   init?: RequestInit,
   options: RequestOptions = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {
-    ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-    ...((init?.headers as Record<string, string> | undefined) ?? {}),
-  };
-  if (accessToken && !headers.Authorization) {
-    headers.Authorization = `Bearer ${accessToken}`;
-  }
+  const headers = buildHeaders(init, accessToken);
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
   } catch {
     throw new ApiError(
-      'Could not reach the FloorFinder API. Make sure the backend is running and try again.',
+      'We could not connect to FloorFinder. Check your connection and try again.',
       0,
     );
+  }
+
+  if (response.status === 401 && !options.skipAuthHandling && options.retryOn401 !== false) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return request<T>(path, init, { ...options, retryOn401: false });
+    }
+    setAccessToken(null);
+    window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    throw new ApiError('Your session has expired. Please sign in again.', 401);
   }
 
   if (!response.ok) {
@@ -98,24 +182,91 @@ async function request<T>(
     } catch {
       // The response was not JSON; fall back to a generic message below.
     }
-    if (response.status === 401 && accessToken && !options.skipAuthHandling) {
-      window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
-    }
     const { detail, code } = extractError(payload);
-    throw new ApiError(detail, response.status, code);
+    throw new ApiError(detail || fallbackMessage(response.status), response.status, code);
   }
 
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    return undefined as T;
+  }
+}
+
+async function requestBlob(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ blob: Blob; filename: string | null }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: 'GET',
+      headers: buildHeaders(undefined, accessToken),
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiError(
+      'We could not connect to FloorFinder. Check your connection and try again.',
+      0,
+    );
+  }
+
+  if (response.status === 401 && !options.skipAuthHandling && options.retryOn401 !== false) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return requestBlob(path, { ...options, retryOn401: false });
+    }
+    setAccessToken(null);
+    window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    throw new ApiError('Your session has expired. Please sign in again.', 401);
+  }
+
+  if (!response.ok) {
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      // Not JSON; use the status fallback.
+    }
+    const { detail, code } = extractError(payload);
+    throw new ApiError(detail || fallbackMessage(response.status), response.status, code);
+  }
+
+  const disposition = response.headers.get('Content-Disposition');
+  let filename: string | null = null;
+  if (disposition) {
+    const match = /filename\*?=(?:UTF-8'')?["']?([^"';]+)/i.exec(disposition);
+    if (match?.[1]) {
+      try {
+        filename = decodeURIComponent(match[1].trim());
+      } catch {
+        filename = match[1].trim();
+      }
+    }
+  }
+
+  return { blob: await response.blob(), filename };
 }
 
 function queryString(params: Record<string, string | number | undefined>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined) search.set(key, String(value));
+    if (value !== undefined && value !== '') search.set(key, String(value));
   }
   const text = search.toString();
   return text ? `?${text}` : '';
+}
+
+function normalizeList<T>(data: unknown, keys: string[]): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object') {
+    for (const key of keys) {
+      const value = (data as Record<string, unknown>)[key];
+      if (Array.isArray(value)) return value as T[];
+    }
+  }
+  return [];
 }
 
 export interface SearchRequest {
@@ -130,6 +281,16 @@ export interface ReservationRequest {
   offer_id: number;
   area_sqft: number;
   waste_percent: number;
+}
+
+function reservationFilters(
+  filters: AdminReservationFilters,
+): Record<string, string | number | undefined> {
+  return {
+    status: filters.status || undefined,
+    payment_status: filters.payment_status || undefined,
+    location_id: filters.location_id || undefined,
+  };
 }
 
 export const api = {
@@ -151,7 +312,29 @@ export const api = {
       { skipAuthHandling: true },
     ),
 
-  getMe: () => request<User>('/auth/me', undefined, { skipAuthHandling: true }),
+  refresh: () => refreshSession(),
+
+  logout: () =>
+    request<void>('/auth/logout', { method: 'POST' }, { skipAuthHandling: true }),
+
+  forgotPassword: (email: string) =>
+    request<MessageResponse>(
+      '/auth/forgot-password',
+      { method: 'POST', body: JSON.stringify({ email }) },
+      { skipAuthHandling: true },
+    ),
+
+  resetPassword: (token: string, newPassword: string) =>
+    request<MessageResponse>(
+      '/auth/reset-password',
+      { method: 'POST', body: JSON.stringify({ token, new_password: newPassword }) },
+      { skipAuthHandling: true },
+    ),
+
+  getMe: () => request<User>('/auth/me'),
+
+  updateMe: (payload: ProfileUpdatePayload) =>
+    request<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(payload) }),
 
   getMeta: () => request<Meta>('/meta'),
 
@@ -174,14 +357,32 @@ export const api = {
       })}`,
     ),
 
+  getStores: () =>
+    request<StoreSummary[] | { stores?: StoreSummary[] }>('/stores').then((data) =>
+      normalizeList<StoreSummary>(data, ['stores', 'locations', 'items']),
+    ),
+
+  getStore: (slug: string) => request<StoreDetail>(`/stores/${encodeURIComponent(slug)}`),
+
   createReservation: (payload: ReservationRequest) =>
     request<Reservation>('/reservations', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
+  listMyReservations: () =>
+    request<Reservation[] | { reservations?: Reservation[] }>('/reservations').then((data) =>
+      normalizeList<Reservation>(data, ['reservations', 'items', 'results']),
+    ),
+
   getReservation: (reference: string) =>
     request<Reservation>(`/reservations/${encodeURIComponent(reference)}`),
+
+  payReservation: (reference: string) =>
+    request<PayReservationResponse>(
+      `/reservations/${encodeURIComponent(reference)}/pay`,
+      { method: 'POST' },
+    ),
 
   cancelReservation: (reference: string) =>
     request<Reservation>(`/reservations/${encodeURIComponent(reference)}/cancel`, {
@@ -193,6 +394,30 @@ export const api = {
   getInventory: (locationId: number) =>
     request<RetailerInventory>(`/retailer/locations/${locationId}/inventory`),
 
+  createLot: (locationId: number, payload: LotPayload) =>
+    request<OfferSummary>(`/retailer/locations/${locationId}/lots`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateLot: (lotId: number, payload: Partial<LotPayload>) =>
+    request<OfferSummary>(`/retailer/lots/${lotId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deactivateLot: (lotId: number) =>
+    request<OfferSummary | undefined>(`/retailer/lots/${lotId}`, { method: 'DELETE' }),
+
+  importLots: (locationId: number, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<LotImportResult>(`/retailer/locations/${locationId}/lots/import`, {
+      method: 'POST',
+      body: form,
+    });
+  },
+
   updateStock: (lotId: number, onHandBoxes: number) =>
     request<OfferSummary>(`/retailer/lots/${lotId}/stock`, {
       method: 'PUT',
@@ -202,13 +427,60 @@ export const api = {
   markSoldOut: (lotId: number) =>
     request<OfferSummary>(`/retailer/lots/${lotId}/sold-out`, { method: 'POST' }),
 
-  confirmSale: (reference: string) =>
-    request<CompleteSaleResponse>(
-      `/retailer/reservations/${encodeURIComponent(reference)}/confirm`,
-      { method: 'POST' },
-    ),
+  confirmPickup: (pickupCode: string) =>
+    request<CompleteSaleResponse>('/retailer/pickups/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ pickup_code: pickupCode }),
+    }),
 
   getAdminOverview: () => request<AdminOverview>('/admin/overview'),
+
+  listAdminStores: () =>
+    request<StoreOut[] | { stores?: StoreOut[] }>('/admin/stores').then((data) =>
+      normalizeList<StoreOut>(data, ['stores', 'items']),
+    ),
+
+  createAdminStore: (payload: StoreCreatePayload) =>
+    request<StoreOut>('/admin/stores', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateAdminStore: (storeId: number, payload: StoreUpdatePayload) =>
+    request<StoreOut>(`/admin/stores/${storeId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  listAdminUsers: () =>
+    request<AdminUserOut[] | { users?: AdminUserOut[] }>('/admin/users').then((data) =>
+      normalizeList<AdminUserOut>(data, ['users', 'items']),
+    ),
+
+  createAdminUser: (payload: AdminUserCreatePayload) =>
+    request<AdminUserOut>('/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateAdminUser: (userId: number, payload: AdminUserUpdatePayload) =>
+    request<AdminUserOut>(`/admin/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  listAdminReservations: (filters: AdminReservationFilters = {}) =>
+    request<AdminReferral[] | { referrals?: AdminReferral[]; reservations?: AdminReferral[] }>(
+      `/admin/reservations${queryString(reservationFilters(filters))}`,
+    ).then((data) => normalizeList<AdminReferral>(data, ['referrals', 'reservations', 'items', 'results'])),
+
+  exportAdminReservations: (filters: AdminReservationFilters = {}) =>
+    requestBlob(`/admin/reservations/export${queryString(reservationFilters(filters))}`),
+
+  refundReservation: (reference: string) =>
+    request<Reservation>(`/admin/reservations/${encodeURIComponent(reference)}/refund`, {
+      method: 'POST',
+    }),
 
   resetDemo: () => request<{ ok: boolean }>('/demo/reset', { method: 'POST' }),
 };

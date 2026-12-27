@@ -1,10 +1,11 @@
 # API contract
 
-Canonical endpoint list for the FloorFinder REST API. Base path is `/api` unless noted. Code lives in `backend/app/routers/` and `backend/app/schemas.py`. All rows below are `verified` on 2026-12-26 by 44 PostgreSQL-backed tests, the 64-check Playwright walkthrough, and 19 live MCP checks. Confirm with OpenAPI at `/openapi.json` before relying on details.
+Canonical endpoint list for the FloorFinder REST API. Base path is `/api` unless noted. Code lives in `backend/app/routers/` and `backend/app/schemas.py`. Status: `verified` on 2026-12-27 UTC by 106 PostgreSQL-backed backend tests, 136 MCP tests, production Playwright e2e PASSED 236/236 with 43 screenshots, live MCP smoke PASSED 19/19, and the frontend production build. Security review v2 final verdict is PASS (all findings resolved); code review v2 is accepted with follow-ups and no blockers (R1-R4 fixed with 106 backend tests); remaining accepted limitations are tracked in [known-issues.md](../07-memory/known-issues.md). Confirm with OpenAPI at `/openapi.json` in development or test before relying on field details. Detailed production payloads and config live in the companion [production-api-additions.md](production-api-additions.md).
 
 ## Authentication model
 
-- Scheme: OAuth2 password flow with JWT bearer tokens. Swagger Authorize uses `POST /api/auth/login` as token URL.
+- Scheme: OAuth2 password flow with short-lived JWT bearer access tokens (default 15 minutes). Swagger Authorize uses `POST /api/auth/login` as the token URL.
+- Sessions: `POST /api/auth/login` and `POST /api/auth/register` also set the rotating refresh token in the `ff_refresh` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/api/auth`, `Secure` in production/staging or when `COOKIE_SECURE=true`). `POST /api/auth/refresh` rotates it and returns a new access token; reusing a revoked token returns 401 `refresh_token_reused` and revokes the token family. `POST /api/auth/logout` revokes the cookie and clears it (204).
 - Protected calls send `Authorization: Bearer <access_token>`. Missing, invalid, or expired tokens return 401 with `WWW-Authenticate: Bearer`.
 - Roles: `customer`, `retailer`, `admin`. Wrong role returns 403. Retailer cross-store access returns 403. Unauthorized reservation lookups return 404 to avoid leaking references.
 - Details: [authentication-authorization.md](authentication-authorization.md) and [security-policy.md](../00-governance/security-policy.md).
@@ -15,66 +16,94 @@ No bearer token required.
 
 | Method | Path | Purpose | Status |
 | --- | --- | --- | --- |
-| GET | `/` | API name and health link; docs and openapi links only when API docs are enabled | verified |
-| GET | `/api/health` | Database connectivity check, returns `{"status": "ok"}` | verified |
-| GET | `/api/meta` | Cities, flooring types, waste options, box coverage, deposit rate, currency, counts | verified |
-| GET | `/api/offers/search` | Search lots by city, type, area, waste, sort | verified |
-| GET | `/api/offers/{offer_id}` | Quote one lot for area and waste | verified |
-| POST | `/api/auth/login` | Sign in, returns token and user | verified |
-| POST | `/api/auth/register` | Create customer account, returns token and user | verified |
+| GET | `/` | API name, health and readiness links; docs links only when API docs are enabled | verified |
+| GET | `/api/health` | Liveness check, returns `{"status": "ok"}` | verified |
+| GET | `/api/ready` | Database connectivity; returns only `status` in production/staging; development/test also include `version`, `environment`, `payments_provider`; 503 when the database fails | verified |
+| GET | `/api/meta` | Cities, flooring types, waste options, box coverage, deposit rate, currency, counts, active stores | verified |
+| GET | `/api/stores` | Active stores with address, phone, description, hours, active lot count | verified |
+| GET | `/api/stores/{slug}` | Active store detail with its active lots; unknown or inactive returns 404 `store_not_found` | verified |
+| GET | `/api/offers/search` | Search active lots by city, type, area, waste, sort | verified |
+| GET | `/api/offers/{offer_id}` | Quote one active lot for area and waste | verified |
+| POST | `/api/auth/login` | OAuth2 password form login; returns access token and user, sets `ff_refresh` cookie | verified |
+| POST | `/api/auth/register` | Create customer account; returns access token and user, sets `ff_refresh` cookie; existing email returns 409 | verified |
+| POST | `/api/auth/refresh` | Rotate refresh cookie, return `TokenResponse`; missing, expired, or reused token returns 401 | verified |
+| POST | `/api/auth/logout` | Revoke refresh cookie and clear it; 204 | verified |
+| POST | `/api/auth/forgot-password` | Always 202 with generic detail; creates a hashed reset token and emails or logs a link for active accounts; rate limited per IP and hashed email (`PASSWORD_RESET_MAX_ATTEMPTS` default 10 per `PASSWORD_RESET_WINDOW_SECONDS` default 900) with 429 and `Retry-After` | verified |
+| POST | `/api/auth/reset-password` | Body `{token, new_password}`; validates strong password, marks token used, revokes refresh sessions; rate limited per IP with 429 and `Retry-After` | verified |
+| POST | `/api/payments/stripe/webhook` | Raw body signature check; `checkout.session.completed` requires `payment_status=paid`, exact deposit `amount_total` in cents, and `currency=cad`; `checkout.session.expired` applies only when the session id matches the current `payment_reference`; unknown event 200; invalid signature 400 | verified |
 
 Search query: `city`, `flooring_type`, `area_sqft` (default 500, > 0, <= 100000), `waste_percent` (default 10, 0 to 50), `sort` = `price` or `availability`. Offer query: `area_sqft`, `waste_percent`.
 
-Login request: `application/x-www-form-urlencoded` with `username` (email) and `password`. Register request: JSON `email`, `full_name` (2 to 120 chars), `password` (10 to 128 chars, must satisfy strength rules). Both return `access_token`, `token_type` = `bearer`, `expires_in` (seconds), and `user` = `{id, email, full_name, role, location}`.
+Login request: `application/x-www-form-urlencoded` with `username` (email) and `password`. Register request: JSON `email`, `full_name` (2 to 120 chars after whitespace cleanup), `password` (10 to 128 chars, must satisfy strength rules). Both return `access_token`, `token_type` = `bearer`, `expires_in` (seconds), and `user` = `{id, email, full_name, role, location, phone}`.
 
 ## Authenticated endpoints
 
 | Method | Path | Allowed role | Scope and behavior | Status |
 | --- | --- | --- | --- | --- |
-| GET | `/api/auth/me` | any signed-in | Returns current user profile and assigned location for retailers | verified |
-| POST | `/api/reservations` | customer | Creates reservation owned by caller. Body: `offer_id`, `area_sqft`, `waste_percent`. Returns 201 with reference and QR. 409 `insufficient_stock` | verified |
-| GET | `/api/reservations/{reference}` | owner customer, owning retailer, admin | Pickup pass and status. Others get 404 `reservation_not_found` | verified |
-| POST | `/api/reservations/{reference}/cancel` | owning customer | Cancels a reserved reservation. Completed returns 409 `completed_sale`. Idempotent for cancelled. Others get 404 | verified |
+| GET | `/api/auth/me` | any signed-in | Current user profile, phone, and assigned location for retailers | verified |
+| PATCH | `/api/auth/me` | any signed-in | Update `full_name` and `phone`; returns updated user | verified |
+| GET | `/api/reservations` | customer | List the caller's reservations, newest first, with payment and pickup fields | verified |
+| POST | `/api/reservations` | customer | Create reservation owned by caller. Body: `offer_id`, `area_sqft`, `waste_percent`. Manual provider returns 201 `reserved` / `not_required`; Stripe returns 201 `pending_payment` / `unpaid` with `checkout_url`. 409 `insufficient_stock` | verified |
+| GET | `/api/reservations/{reference}` | owner customer, assigned-store retailer, admin | Pickup pass, payment fields, `pickup_code` and QR for customer/admin; retailer view omits pickup code and QR. Others get 404 `reservation_not_found` | verified |
+| POST | `/api/reservations/{reference}/pay` | owning customer | Start or retry Stripe deposit payment for `pending_payment` or unpaid `expired`; expires the previous Checkout Session and returns `{checkout_url, expires_at}` with a 60-second expiry buffer. Manual mode returns 409 `manual_payment` | verified |
+| POST | `/api/reservations/{reference}/cancel` | owning customer | Cancels `pending_payment` or `reserved`; paid Stripe holds trigger a refund, and cancelled or expired reservations that received a late payment can be cancelled again to refund. Completed returns 409 `completed_sale`; refund failure returns 502 `payment_refund_failed`; repeating cancel is idempotent. Others get 404 | verified |
 | GET | `/api/retailer/locations` | retailer | List of the caller's assigned location only | verified |
-| GET | `/api/retailer/locations/{location_id}/inventory` | retailer | Inventory and reservations for the caller's store. Other store returns 403 | verified |
+| GET | `/api/retailer/locations/{location_id}/inventory` | retailer | Inventory and reservations for the caller's store; pickup codes and QR redacted. Other store returns 403 | verified |
+| POST | `/api/retailer/locations/{location_id}/lots` | retailer | Create a lot: name, flooring_type, price_per_sqft, sqft_per_box, on_hand_boxes, image_url, deal_tag, optional description, sku, is_active. Duplicate SKU in the store returns 409 `sku_taken` | verified |
+| POST | `/api/retailer/locations/{location_id}/lots/import` | retailer | Multipart `file` CSV, max 1 MB. Required headers: name, flooring_type, price_per_sqft, sqft_per_box, on_hand_boxes, deal_tag, image_url. Optional: description, sku, slug. Upserts by SKU or slug; returns `{created, updated, skipped, errors}` | verified |
+| PUT | `/api/retailer/lots/{lot_id}` | retailer | Update lot details and stock. On hand cannot drop below held (409 `held_stock_protected`); deactivating with active holds returns 409 `active_holds`. Other store lot returns 404 | verified |
+| DELETE | `/api/retailer/lots/{lot_id}` | retailer | Deactivate (soft delete); active holds return 409 `active_holds` | verified |
 | PUT | `/api/retailer/lots/{lot_id}/stock` | retailer | Body `on_hand_boxes` (0 to 100000). Rejects below held with 409 `held_stock_protected`. Other store lot returns 404 | verified |
 | POST | `/api/retailer/lots/{lot_id}/sold-out` | retailer | Sets on hand to held quantity. Other store lot returns 404 | verified |
-| POST | `/api/retailer/reservations/{reference}/confirm` | retailer | Completes sale for caller's store only, idempotent, records commission once. Cancelled returns 409 | verified |
-| GET | `/api/admin/overview` | admin | Metrics and referral ledger | verified |
-| POST | `/api/demo/reset` | admin | Restores seed stock, clears reservations, resets sequence. Registered only when `SEED_DEMO_DATA=true` | verified |
-
-Baseline note: before this phase all of the above were public. Every test and walkthrough step now uses authenticated identities; no protected route relies on open access.
+| POST | `/api/retailer/pickups/confirm` | retailer | Body `{pickup_code}`; finds the reservation by code within the assigned store, requires `reserved` plus paid or manual payment, completes sale. Completed retry is idempotent; pending payment returns 409 `payment_pending`; unknown code at the store returns 404 | verified |
+| POST | `/api/retailer/reservations/{reference}/confirm` | retailer | Body `{pickup_code}`; completes the caller's store reservation (idempotent, commission once). Wrong code returns 403 `invalid_pickup_code`; cancelled or expired returns 409 | verified |
+| GET | `/api/admin/overview` | admin | Metrics and referral ledger with payment status and customer email | verified |
+| GET, POST | `/api/admin/stores` | admin | List all stores and create a store (store_name, city, address, phone, optional slug, description, hours, is_active). Duplicate slug returns 409 `slug_taken` | verified |
+| PATCH | `/api/admin/stores/{store_id}` | admin | Update store profile and active state | verified |
+| GET, POST | `/api/admin/users` | admin | List accounts and create a retailer or admin account (password, role, location_id required for retailer). Existing email returns 409 `email_taken` | verified |
+| PATCH | `/api/admin/users/{user_id}` | admin | Update name, phone, role, location, active state, optional password. Rejects self-deactivate (`self_deactivate`), self-demote (`self_demote`), and removing the last active admin (`last_admin`). Revokes refresh tokens on password, role, or active change | verified |
+| GET | `/api/admin/reservations` | admin | Ledger list with optional `status`, `payment_status`, `location_id` filters | verified |
+| GET | `/api/admin/reservations/export` | admin | CSV download of the filtered ledger (`floorfinder-reservations.csv`) | verified |
+| POST | `/api/admin/reservations/{reference}/refund` | admin | Refund a `paid` or `refund_pending` Stripe reservation and cancel it, including cancelled or expired holds with a late payment; CSV export neutralizes spreadsheet formula cells. Completed returns 409 `completed_sale`; other states return 409 `not_refundable`; provider failure returns 502 `payment_refund_failed` | verified |
+| POST | `/api/demo/reset` | admin | Restores seeded stock, clears reservations, resets sequence. Registered only when `SEED_DEMO_DATA=true` | verified |
 
 ## Response shapes
 
 Request and response models are defined in `backend/app/schemas.py`. Key shapes:
 
-- `OfferSummary`: id, name, flooring_type, image_url, deal_tag, price_per_sqft, sqft_per_box, store_name, city, address, location_id, on_hand_boxes, held_boxes, available_boxes, last_stock_checked_at.
+- `OfferSummary`: id, name, flooring_type, image_url, deal_tag, price_per_sqft, sqft_per_box, store_name, city, address, location_id, on_hand_boxes, held_boxes, available_boxes, last_stock_checked_at, description, sku, is_active.
 - `OfferQuote`: OfferSummary plus required_boxes, sqft_with_waste, project_total, deposit_amount, balance_amount, lowest_total, can_reserve.
-- `ReservationOut`: reference, status, customer_name, offer summary subset, area_sqft, waste_percent, sqft_with_waste, quantity_boxes, project_total, deposit_amount, balance_amount, qr_payload, qr_code_svg (data URI), created_at, completed_at, cancelled_at.
+- `ReservationOut`: reference, status, payment_status, payment_provider, customer_name, offer subset, area_sqft, waste_percent, sqft_with_waste, quantity_boxes, project_total, deposit_amount, balance_amount, pickup_code (nullable), checkout_url (nullable), qr_payload (nullable), qr_code_svg (nullable data URI), expires_at, paid_at, refunded_at, pickup_verified_at, created_at, completed_at, cancelled_at. `qr_payload` is `floorfinder-pickup:{reference}:{pickup_code}`.
+- `PayResponse`: checkout_url, expires_at.
+- `StoreSummary` and `StoreDetail`: StoreDetail adds active lots; `StoreOut` adds `is_active`, `updated_at`, `lot_count`.
 - `RetailerInventoryResponse`: location, lots, reservations.
 - `CompleteSaleResponse`: reservation and updated lot summary.
-- `AdminOverview`: metrics (totals, counts, completed sales total, commission earned, pending commission), referrals with commission_state, commission_rate, currency.
-- `UserOut`: id, email, full_name, role, location or null.
+- `AdminOverview`: metrics (total, active, completed, cancelled including expired, completed sales total, commission earned, pending commission), referrals with commission_state, payment_status, customer_email, commission_rate, currency.
+- `AdminUserOut`: UserOut (`id`, `email`, `full_name`, `role`, `location`, `phone`) plus `is_active`, `created_at`.
+- `LotImportResult`: created, updated, skipped, errors `[{row, message}]`.
 
 ## Errors
 
 | Status | Meaning | Shape |
 | --- | --- | --- |
-| 401 | Missing, invalid, or expired token; bad login | `{"detail": ...}` |
-| 403 | Authenticated but wrong role or wrong store | `{"detail": ...}` |
-| 404 | Resource missing or hidden from caller | `{"detail": ..., "code": ...}` |
-| 409 | Business conflict: insufficient stock, held stock protected, completed sale, duplicate email | `{"detail": ..., "code": ...}` |
-| 422 | Validation error | FastAPI validation detail list |
-| 429 | Rate limit on login or register | `{"detail": ...}` with `Retry-After` header |
+| 400 | Invalid Stripe signature, invalid CSV, invalid or expired reset token | `{"detail": ...}` or `{"detail": ..., "code": ...}` |
+| 401 | Missing, invalid, expired, or reused token; bad login | `{"detail": ..., "code": ...}` or `{"detail": ...}` |
+| 403 | Wrong role, wrong store, or wrong pickup code (`invalid_pickup_code`) | `{"detail": ..., "code": ...}` |
+| 404 | Missing or hidden resource (`reservation_not_found`, `offer_not_found`, `store_not_found`, `user_not_found`) | `{"detail": ..., "code": ...}` |
+| 409 | Business conflict: stock, holds, sale state, payment state, deactivation, duplicate email/slug/SKU, admin self or last-admin rules | `{"detail": ..., "code": ...}` |
+| 413 | CSV file larger than 1 MB (`file_too_large`) | `{"detail": ..., "code": ...}` |
+| 422 | Validation error or missing retailer location (`location_required`) | FastAPI detail list or `{"detail": ..., "code": ...}` |
+| 429 | Rate limit on login, register, forgot-password, or reset-password | `{"detail": ...}` with `Retry-After` header |
+| 502 | Payment provider or refund failure (`payment_provider_error`, `payment_refund_failed`) | `{"detail": ..., "code": ...}` |
 
-Codes seen in service errors include `offer_not_found`, `location_not_found`, `reservation_not_found`, `insufficient_stock`, `held_stock_protected`, `completed_sale`.
+Other codes seen in services include `insufficient_stock`, `held_stock_protected`, `completed_sale`, `active_holds`, `sku_taken`, `slug_taken`, `email_taken`, `payment_pending`, `already_paid`, `reservation_cancelled`, `reservation_expired`, `reservation_not_ready`, `not_payable`, `not_refundable`, `refund_pending`, `self_deactivate`, `self_demote`, `last_admin`, `manual_payment`.
 
 ## OpenAPI and routing
 
-- Tags: Authentication, Customer, Retailer, Admin, Demo, System.
+- Tags: Authentication, Customer, Retailer, Admin, Payments, Demo, System.
 - Swagger UI at `/docs` with persisted authorization, try-it-out, and request duration enabled in development and test. ReDoc at `/redoc`. All three docs routes (`/docs`, `/redoc`, `/openapi.json`) are disabled when `ENVIRONMENT` is `production` or `staging`.
-- CORS allows configured origins and methods GET, POST, PUT, OPTIONS with `Authorization` and `Content-Type` headers.
-- Security headers are set in `backend/app/main.py`: nosniff, frame deny, referrer no-referrer, permissions policy, cross-origin opener policy, no-store cache, and HSTS on HTTPS. The web app's Nginx config adds a Content-Security-Policy and `server_tokens off`.
+- CORS allows configured explicit origins with credentials enabled (for the refresh cookie), methods GET, POST, PUT, PATCH, DELETE, OPTIONS, and headers `Authorization`, `Content-Type`, `X-Request-ID`, exposing `X-Request-ID`.
+- Every response gets `X-Request-ID`. Security headers are set in `backend/app/main.py`: nosniff, frame deny, referrer no-referrer, permissions policy, cross-origin opener policy, no-store cache, and HSTS on HTTPS. The web app's Nginx config adds a Content-Security-Policy (`img-src 'self' data: https:`), `server_tokens off`, a query-free access log format, and proxies `/api/` with `$proxy_add_x_forwarded_for`. HSTS behind the production TLS proxy is set at the edge.
+- Structured JSON request logs include request id, method, path, status, and duration.
 - MCP tool mapping: [mcp-server.md](mcp-server.md).
 - Business effects of each write: [business-rules.md](../04-project-context/business-rules.md).

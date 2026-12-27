@@ -1,7 +1,23 @@
-export type ReservationStatus = 'reserved' | 'completed' | 'cancelled';
+export type ReservationStatus =
+  | 'pending_payment'
+  | 'reserved'
+  | 'completed'
+  | 'cancelled'
+  | 'expired';
+
+export type PaymentStatus =
+  | 'unpaid'
+  | 'paid'
+  | 'refund_pending'
+  | 'refunded'
+  | 'not_required'
+  | 'failed';
+
+export type PaymentProviderName = 'manual' | 'stripe';
 export type CommissionState = 'earned' | 'pending' | 'void';
 export type SortOption = 'price' | 'availability';
 export type UserRole = 'customer' | 'retailer' | 'admin';
+export type AdminCreatableRole = 'retailer' | 'admin';
 
 export interface User {
   id: number;
@@ -9,6 +25,12 @@ export interface User {
   full_name: string;
   role: UserRole;
   location: LocationInfo | null;
+  phone?: string | null;
+}
+
+export interface AdminUserOut extends User {
+  is_active: boolean;
+  created_at: string;
 }
 
 export interface AuthResponse {
@@ -24,6 +46,15 @@ export interface RegisterPayload {
   password: string;
 }
 
+export interface ProfileUpdatePayload {
+  full_name?: string;
+  phone?: string | null;
+}
+
+export interface MessageResponse {
+  detail: string;
+}
+
 export interface Meta {
   cities: string[];
   flooring_types: string[];
@@ -33,6 +64,7 @@ export interface Meta {
   currency: string;
   location_count: number;
   store_count: number;
+  stores?: StoreSummary[];
 }
 
 export interface SearchCriteria {
@@ -61,6 +93,9 @@ export interface OfferSummary {
   held_boxes: number;
   available_boxes: number;
   last_stock_checked_at: string;
+  description?: string | null;
+  sku?: string | null;
+  is_active?: boolean;
 }
 
 export interface OfferQuote extends OfferSummary {
@@ -79,6 +114,57 @@ export interface SearchResponse {
   result_count: number;
 }
 
+export interface StoreSummary {
+  id: number;
+  slug: string;
+  store_name: string;
+  city: string;
+  address: string;
+  phone: string;
+  description: string | null;
+  hours: string | null;
+  lot_count: number;
+}
+
+export interface StoreDetail extends StoreSummary {
+  lots: OfferSummary[];
+}
+
+export interface StoreOut {
+  id: number;
+  slug: string;
+  store_name: string;
+  city: string;
+  address: string;
+  phone: string;
+  description: string | null;
+  hours: string | null;
+  is_active: boolean;
+  updated_at: string | null;
+  lot_count: number;
+}
+
+export interface StoreCreatePayload {
+  store_name: string;
+  city: string;
+  address: string;
+  phone: string;
+  slug?: string | null;
+  description?: string | null;
+  hours?: string | null;
+  is_active?: boolean;
+}
+
+export interface StoreUpdatePayload {
+  store_name?: string;
+  city?: string;
+  address?: string;
+  phone?: string;
+  description?: string | null;
+  hours?: string | null;
+  is_active?: boolean;
+}
+
 export interface ReservationOffer {
   id: number;
   name: string;
@@ -95,6 +181,8 @@ export interface ReservationOffer {
 export interface Reservation {
   reference: string;
   status: ReservationStatus;
+  payment_status: PaymentStatus;
+  payment_provider: PaymentProviderName;
   customer_name: string;
   offer: ReservationOffer;
   area_sqft: number;
@@ -104,11 +192,22 @@ export interface Reservation {
   project_total: number;
   deposit_amount: number;
   balance_amount: number;
-  qr_payload: string;
-  qr_code_svg: string;
+  pickup_code: string | null;
+  checkout_url: string | null;
+  qr_payload: string | null;
+  qr_code_svg: string | null;
+  expires_at: string | null;
+  paid_at: string | null;
+  refunded_at: string | null;
+  pickup_verified_at: string | null;
   created_at: string;
   completed_at: string | null;
   cancelled_at: string | null;
+}
+
+export interface PayReservationResponse {
+  checkout_url: string;
+  expires_at: string;
 }
 
 export interface LocationInfo {
@@ -130,6 +229,31 @@ export interface CompleteSaleResponse {
   lot: OfferSummary;
 }
 
+export interface LotPayload {
+  name: string;
+  flooring_type: string;
+  price_per_sqft: number;
+  sqft_per_box: number;
+  on_hand_boxes: number;
+  image_url: string;
+  deal_tag: string;
+  description?: string | null;
+  sku?: string | null;
+  is_active?: boolean;
+}
+
+export interface LotImportRowError {
+  row: number;
+  message: string;
+}
+
+export interface LotImportResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: LotImportRowError[];
+}
+
 export interface AdminMetrics {
   total_reservations: number;
   active_reservations: number;
@@ -143,8 +267,10 @@ export interface AdminMetrics {
 export interface AdminReferral {
   reference: string;
   status: ReservationStatus;
+  payment_status: PaymentStatus;
   commission_state: CommissionState;
   customer_name: string;
+  customer_email: string | null;
   offer_id: number;
   offer_name: string;
   store_name: string;
@@ -165,4 +291,28 @@ export interface AdminOverview {
   referrals: AdminReferral[];
   commission_rate: number;
   currency: string;
+}
+
+export interface AdminUserCreatePayload {
+  email: string;
+  full_name: string;
+  phone?: string | null;
+  password: string;
+  role: AdminCreatableRole;
+  location_id?: number | null;
+}
+
+export interface AdminUserUpdatePayload {
+  full_name?: string;
+  phone?: string | null;
+  role?: UserRole;
+  location_id?: number | null;
+  is_active?: boolean;
+  password?: string;
+}
+
+export interface AdminReservationFilters {
+  status?: string;
+  payment_status?: string;
+  location_id?: number | string;
 }

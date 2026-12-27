@@ -4,10 +4,10 @@ Evidence produced by agent work: walkthrough reports, e2e results, dummy databas
 
 ## Files
 
-- [README.md](README.md): artifact routing table, produced paths, required content, and redaction rules.
-- [walkthrough/](walkthrough/): walkthrough guide (two parts), E2E report (64/64), MCP live report (19/19), screenshots.
+- [README.md](README.md): artifact routing table, produced paths, planned items, required content, and redaction rules.
+- [walkthrough/](walkthrough/): walkthrough guide (two parts), production-flow E2E report (PASSED 236/236 checks, 43 screenshots), refreshed MCP live report (PASSED 19/19), production screenshots.
 - [database/](database/): dummy database verification report.
-- [reviews/](reviews/): security review, code review, Overseer evaluation.
+- [reviews/](reviews/): production readiness review, UX/mobile review, security and code review v2, prior security/code reviews, Overseer evaluation.
 
 ## Load when
 

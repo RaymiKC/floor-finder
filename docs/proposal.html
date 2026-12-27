@@ -3,9 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FloorFinder — Prototype &amp; Production Estimate</title>
-  <meta name="description" content="Commercial proposal and production estimate for FloorFinder: clickable prototype fee, revisions, phased app estimate, ongoing costs, and pilot structure.">
+  <title>FloorFinder — Build &amp; Production Estimate</title>
+  <meta name="description" content="Commercial proposal and production estimate for FloorFinder: delivered production-ready build, revisions, remaining launch estimate, ongoing costs, and pilot structure.">
   <meta name="theme-color" content="#1f4d3c">
+  <link rel="canonical" href="https://raymikc.github.io/floor-finder/proposal.html">
+  <meta property="og:title" content="FloorFinder — Build &amp; production estimate">
+  <meta property="og:description" content="What has been delivered in the production-ready FloorFinder build, plus phased launch scope, ongoing costs, and pilot structure.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://raymikc.github.io/floor-finder/proposal.html">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -47,8 +52,8 @@
     <section class="proposal-hero">
       <div class="container">
         <p class="eyebrow">Proposal · FloorFinder.ca</p>
-        <h1>Prototype &amp; production estimate</h1>
-        <p>A working, clickable website prototype — not a static slide deck — with three role-based interfaces, sample data, and the security and developer foundations needed to present the concept to participating stores.</p>
+        <h1>Production-ready build &amp; estimate</h1>
+        <p>A working, production-hardened marketplace — not a static slide deck — with customer, retailer, and admin workspaces, real payment and pickup flows, public trust pages, mobile navigation, and the deployment foundation needed to run a pilot.</p>
         <div class="proposal-meta">
           <span>Prepared for Daniela Toska</span>
           <span>26 December 2026</span>
@@ -62,17 +67,18 @@
       <div class="container">
         <section class="proposal-section reveal" id="delivered">
           <h2>1. What has been delivered</h2>
-          <p>A working, clickable website prototype with three role-based interfaces and sample data:</p>
+          <p>A production-ready FloorFinder marketplace build with three role-based workspaces, public trust pages, and seeded sample data:</p>
           <ul>
-            <li><strong>Customer:</strong> search local flooring stock, compare whole-box offers, reserve 22 boxes with a simulated 5% deposit, and receive a pickup pass with QR code and reference <code>FF-10245</code>.</li>
-            <li><strong>Retailer:</strong> view <code>on hand / held / available</code> stock, edit quantities while protecting holds, mark a lot sold out, simulate scanning <code>FF-10245</code>, and confirm the sale.</li>
-            <li><strong>Admin:</strong> track the referral from Reserved to Completed, see the $2,200 sale value and $110 commission earned once, and review pending commission.</li>
-            <li><strong>Demo controls:</strong> five-step Demo guide, admin-only reset, responsive desktop/mobile layouts, and seeded sample stores and lots.</li>
+            <li><strong>Customer:</strong> search local flooring stock, compare whole-box offers, reserve 22 boxes through Stripe Checkout (or manual in-store deposit in local mode), track payment states, and receive a pickup pass with an 8-character pickup code and QR payload.</li>
+            <li><strong>Retailer:</strong> manage a store-scoped Pickups, Catalogue, and Store profile workspace: add, edit, deactivate, or CSV-import lots; protect held stock; mark lots sold out; and confirm pickups with the customer's code idempotently.</li>
+            <li><strong>Admin:</strong> Overview, Stores, Accounts, and Ledger tabs with marketplace metrics, store and account management, filtered ledger rows, formula-safe CSV export, and refunds for paid or late-paid reservations.</li>
+            <li><strong>Accounts and public pages:</strong> rotating refresh-cookie sessions with access tokens in memory, profile and My reservations, forgot/reset password, plus public Stores, Store detail, How it works, For stores, FAQ, Contact, Terms, and Privacy pages.</li>
+            <li><strong>Launch foundation:</strong> Alembic migrations, fail-closed production config, structured JSON logs, <code>/api/health</code> and <code>/api/ready</code>, CI with PostgreSQL 17, production Compose, Nginx security headers, an MCP server, and mobile navigation with large touch targets.</li>
           </ul>
-          <p><strong>Stack:</strong> React + Vite + TypeScript, Python + FastAPI, PostgreSQL.</p>
-          <p><strong>Prototype hardening included:</strong> email/password sign-in with demo customer, retailer, and admin accounts, role-based access, store-scoped retailer data, owned reservations, protected Swagger endpoints, an MCP server for agent clients, and a local dummy PostgreSQL database. These support store presentations and technical due diligence without changing the fixed prototype fee.</p>
+          <p><strong>Stack:</strong> React + Vite + TypeScript, Python + FastAPI, PostgreSQL 17, Stripe Checkout, Nginx, and an MCP adapter.</p>
+          <p><strong>Verified build evidence:</strong> 106 backend tests, 136 MCP tests, 236/236 production Playwright checks with 43 walkthrough screenshots, 19/19 live MCP smoke checks, and a passing frontend production build. Security review v2 closed with a final PASS; code review v2 is accepted with documented follow-ups and no blockers. Stripe and SMTP credentials remain operator-supplied for live deployment.</p>
           <div class="callout">
-            <strong>Note on Figma:</strong> the brief asked for a shareable Figma link and editable source file. This deliverable is the editable source and a running browser prototype, which is more useful for testing the concept and presenting live. If a matching Figma source file is required for design sign-off, it can be produced from these screens as an optional add-on below.
+            <strong>Note on Figma:</strong> the brief asked for a shareable Figma link and editable source file. This deliverable is the editable source and a running production-ready web app, which is more useful for testing the concept and presenting live. If a matching Figma source file is required for design sign-off, it can be produced from these screens as an optional add-on below.
           </div>
         </section>
 
@@ -90,7 +96,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>Clickable prototype (as delivered)</strong></td>
+                  <td><strong>Working build and production hardening (as delivered)</strong></td>
                   <td><strong>$5,500</strong> recommended fixed fee<br>Range: $4,500–$7,000</td>
                   <td><strong>3 weeks</strong> (15 working days)</td>
                   <td><strong>2 rounds</strong></td>
@@ -108,7 +114,7 @@
                   <td>2 rounds</td>
                 </tr>
                 <tr>
-                  <td><strong>Production MVP — Phase 1 pilot</strong></td>
+                  <td><strong>Production MVP — Phase 1 pilot (remaining launch scope)</strong></td>
                   <td><strong>$30,000–$45,000</strong></td>
                   <td><strong>10–14 weeks</strong></td>
                   <td>2 rounds per phase</td>
@@ -136,23 +142,28 @@
             <li>Additional rounds are billed at <strong>$750 per round</strong> or <strong>$95/hour</strong>.</li>
             <li>New screens, new user roles, new data fields, or a change of flow direction are change requests and are re-quoted.</li>
           </ul>
+          <p>The build now includes production-hardened foundations that were originally planned for Phase 1. The production estimate below therefore covers the remaining live launch, operations, and scale scope rather than rebuilding accounts, payments, pickup verification, catalogue tools, or deployment files.</p>
         </section>
 
         <section class="proposal-section reveal" id="scope">
-          <h2>3. Prototype scope and assumptions</h2>
-          <h3>Included in the prototype fee</h3>
+          <h2>3. Delivered scope and assumptions</h2>
+          <h3>Included in the delivered build</h3>
           <ul>
-            <li>Five linked screens: Customer Search, Compare Offers, Reserve, Retailer Stock &amp; Sales, Admin Referrals.</li>
-            <li>Three role views with a demo switcher, sample stores, 12 sample lots, and sample photos.</li>
-            <li>Working price/box math, 5% deposit, QR pickup pass, inventory hold protection, completion flow, commission ledger, and reset.</li>
-            <li>Responsive web build and source code.</li>
+            <li>Public search, compare offers, offer detail, store directory, store pages, and trust pages (How it works, For stores, FAQ, Contact, Terms, Privacy).</li>
+            <li>Customer accounts, rotating refresh-cookie auth, profile, My reservations, forgot/reset password, and mobile navigation.</li>
+            <li>Stripe Checkout deposit flow with signed webhook checks and a manual local/test provider; 8-character pickup code and QR pass.</li>
+            <li>Retailer Pickups, Catalogue, and Store profile with lot CRUD, CSV import, held-stock protection, sold-out handling, and pickup confirmation.</li>
+            <li>Admin Overview, Stores, Accounts, and Ledger with metrics, account/store management, filtered CSV export, and refunds.</li>
+            <li>Alembic migrations, fail-closed config, health/readiness endpoints, JSON logs, CI, production Compose, Nginx headers, and an opt-in MCP adapter.</li>
+            <li>Responsive web build, editable source code, automated backend/MCP/Playwright suites, and walkthrough documentation.</li>
             <li>One live walkthrough/hand-off call.</li>
           </ul>
-          <h3>Not included</h3>
+          <h3>Not included (operator or later scope)</h3>
           <ul>
-            <li>User accounts, real payments, real refunds, real QR scanning, POS/inventory integrations, email/SMS, tax, delivery, or production hosting.</li>
+            <li>Live Stripe and SMTP credentials, merchant account onboarding, Stripe Connect payouts, tax reporting, production hosting/DNS/TLS certificates, monitoring accounts, and live-provider go-live validation.</li>
+            <li>POS/ERP integrations, delivery logistics, SMS, native mobile apps, or professional content/photo licensing.</li>
+            <li>Shared Redis rate limiting, audit logging, and object storage for store photo uploads (documented follow-ups).</li>
             <li>Figma source file (optional add-on above).</li>
-            <li>Content/photo licensing or a professional photo shoot.</li>
             <li>HST, third-party fees, or ongoing support.</li>
           </ul>
           <h3>Assumptions</h3>
@@ -164,25 +175,22 @@
         </section>
 
         <section class="proposal-section reveal" id="production">
-          <h2>4. Future production app estimate</h2>
-          <p>The production build takes the concept from a convincing prototype to a live marketplace. The estimate is phased so you can validate stores before committing to the full build.</p>
+          <h2>4. Production launch and scale estimate</h2>
+          <p>The delivered build already contains most of the original Phase 1 foundation, so the estimate is phased around the remaining launch work and later scale. The goal of Phase 1 is to launch with <strong>2–5 stores in one region</strong> and prove that shoppers will reserve and stores will honour holds.</p>
 
           <div class="phase-grid">
             <article class="phase-card phase-card--pilot">
-              <span class="phase-card__eyebrow">Phase 1 · Pilot MVP</span>
-              <h3>Pilot MVP</h3>
+              <span class="phase-card__eyebrow">Phase 1 · Pilot launch</span>
+              <h3>Pilot launch</h3>
               <span class="phase-card__price">$30,000–$45,000 CAD · 10–14 weeks</span>
-              <p>Recommended first step: launch with <strong>2–5 stores in one region</strong> and prove that shoppers will reserve and stores will honour holds.</p>
+              <p>Recommended first step: take the production-ready build live with <strong>2–5 stores in one region</strong> and validate the full customer-to-pickup loop.</p>
               <ul>
-                <li>Customer accounts and authentication; retailer and admin roles with permissions.</li>
-                <li>Real deposits and payments through <strong>Stripe Connect</strong> (5% deposit online, balance paid in store, commission recorded on completion).</li>
-                <li>Real QR pickup validation (unique, single-use codes; scan/redeem from a phone).</li>
-                <li>Retailer inventory management: add/edit lots, stock counts, hold protection, sold-out, CSV bulk import, reservation lookup.</li>
-                <li>Customer email confirmations, reminders, and cancellation/release flow.</li>
-                <li>Admin referral ledger, commission reporting, and payout export (CSV; automated payouts can move to Phase 2).</li>
-                <li>Store and lot pages, search, filters, basic SEO for Mississauga/Brampton launch.</li>
-                <li>Cloud deployment, backups, error monitoring, baseline security, privacy policy and terms support, QA, and launch support.</li>
-                <li>One round of beta testing with participating stores.</li>
+                <li>Live <strong>Stripe</strong> account configuration, test-mode checkout and webhook validation, refund verification, and merchant onboarding decisions (single merchant vs. Stripe Connect if marketplace payouts are needed).</li>
+                <li>SMTP domain setup, deliverability checks, email receipt polish, and live password-reset verification.</li>
+                <li>Production cloud topology, TLS edge proxy, backups, monitoring/alerting, log retention, secret management, and go-live runbook rehearsal.</li>
+                <li>Pilot store onboarding, store content/photo coordination, legal review of terms and privacy, and launch QA with participating stores.</li>
+                <li>Final-domain SEO, sitemap and analytics setup, accessibility review, and one round of beta testing with participating stores.</li>
+                <li>Launch support and a prioritized post-launch fixes window.</li>
               </ul>
             </article>
 
@@ -204,17 +212,17 @@
             </article>
           </div>
 
-          <h3>Discount for reusing this prototype</h3>
-          <p>Because the prototype is already built on the proposed production stack, Phase 1 can reuse the data model, API structure, design system, and core screens. Expect roughly <strong>$4,000–$8,000 and 2–3 weeks of savings</strong> compared with starting from a static Figma-only mockup. The prototype itself would still be hardened: authentication, migrations, payment security, and integrations are new work.</p>
+          <h3>Value already built into this codebase</h3>
+          <p>Because the build is already on the production stack with accounts, migrations, signed payment webhooks, pickup verification, retailer/admin tools, public pages, CI, production Compose, and automated tests, Phase 1 can focus on launch operations and pilot validation rather than rebuilding the foundation. Expect roughly <strong>$4,000–$8,000 and 2–3 weeks of savings</strong> compared with starting from a static Figma-only mockup, before counting the production hardening already included.</p>
 
           <h3>Lean pilot option</h3>
-          <p>If the first step needs to be smaller: <strong>$22,000–$30,000 CAD, 8–10 weeks</strong> for a single-city pilot with manual store onboarding, CSV inventory upload, Stripe deposit payments, QR confirmation, basic retailer/admin dashboards, and email receipts. Automated payouts, POS integrations, and advanced reporting would be deferred.</p>
+          <p>If the first step needs to be smaller: <strong>$22,000–$30,000 CAD, 8–10 weeks</strong> for a single-city pilot with manual store onboarding, CSV inventory upload, Stripe deposit payments, pickup-code confirmation, retailer/admin dashboards, and email receipts, assuming the delivered build is used as the starting point. Automated payouts, POS integrations, and advanced reporting would be deferred.</p>
 
           <h3>Suggested pilot structure for stores</h3>
           <ul>
             <li><strong>90-day pilot</strong> with 2–5 stores, one city, and one or two flooring categories (for example engineered hardwood and vinyl plank).</li>
             <li><strong>5% commission on completed sales</strong>, charged only when the store confirms pickup; no listing fee during the pilot.</li>
-            <li>Customer pays the 5% deposit online; the store collects the remaining 95% at pickup.</li>
+            <li>Customer pays the 5% deposit online through Stripe Checkout (or in store where manual mode is configured); the store collects the remaining 95% at pickup.</li>
             <li>Stores send stock as a CSV or update it in the retailer portal during the pilot; POS integration comes later if the pilot succeeds.</li>
           </ul>
         </section>
@@ -273,9 +281,9 @@
         <section class="proposal-section reveal" id="next-steps">
           <h2>7. Recommended next steps</h2>
           <ol>
-            <li>Present the clickable prototype to the first 2–5 stores and collect their feedback on stock updates, pickup verification, and commission terms.</li>
-            <li>Confirm the pilot scope: stores, cities, flooring categories, deposit policy, payment provider, and inventory format.</li>
-            <li>Approve Phase 1 scope and sign a fixed-scope statement of work; reserve 2–3 weeks for discovery/auth/payment setup before UI build starts.</li>
+            <li>Present the production-ready build to the first 2–5 stores and collect feedback on stock updates, pickup verification, and commission terms.</li>
+            <li>Confirm the pilot scope: stores, cities, flooring categories, deposit policy, Stripe account model, hosting/domain plan, and inventory format.</li>
+            <li>Approve the Phase 1 launch scope and sign a fixed-scope statement of work; reserve the live credential, TLS, monitoring, and go-live validation window.</li>
             <li>Launch a soft pilot with real shoppers, then decide on Phase 2 integrations based on data.</li>
           </ol>
           <div class="callout">
@@ -289,8 +297,8 @@
       <div class="container">
         <div class="cta-panel reveal">
           <div>
-            <h2>See the prototype <em>behind the estimate.</em></h2>
-            <p>Open the screenshot gallery, the security overview, the architecture, and the walkthrough guide to see exactly what is already built.</p>
+            <h2>See the production-ready build <em>behind the estimate.</em></h2>
+            <p>Open the screenshot gallery, the security overview, the architecture, and the final test evidence to see exactly what is already built.</p>
           </div>
           <div class="cta-actions">
             <a class="btn btn--ghost" href="index.html">Back to overview</a>
@@ -315,7 +323,7 @@
             </span>
             <span class="brand-name">Floor<em>Finder</em></span>
           </a>
-          <p>A working marketplace prototype for clearance and in-stock flooring. Built with React, FastAPI, and PostgreSQL.</p>
+          <p>A production-ready marketplace for clearance and in-stock flooring. Built with React, FastAPI, PostgreSQL, and Stripe Checkout.</p>
         </div>
 
         <div class="footer-col">
@@ -327,7 +335,7 @@
         </div>
 
         <div class="footer-col">
-          <h4>Prototype</h4>
+          <h4>Build</h4>
           <a href="index.html#showcase">Screenshot gallery</a>
           <a href="index.html#security">Security</a>
           <a href="index.html#architecture">Architecture</a>
@@ -343,7 +351,7 @@
       </div>
 
       <div class="footer-bottom">
-        <p>FloorFinder prototype · Sample stores and CAD demo pricing · No real payments</p>
+        <p>FloorFinder production-ready build · Stripe Checkout ready (credentials required for live mode) · Sample stores and CAD demo pricing</p>
         <p><a href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">github.com/RaymiKC/floor-finder</a></p>
       </div>
     </div>

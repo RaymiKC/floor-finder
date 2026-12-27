@@ -8,84 +8,86 @@ import {
   type ReactNode,
 } from 'react';
 
-import type { RegisterPayload, User } from '../types';
-import { AUTH_UNAUTHORIZED_EVENT, api, setAccessToken } from './api';
-
-const TOKEN_KEY = 'ff_access_token';
+import type { ProfileUpdatePayload, RegisterPayload, User } from '../types';
+import {
+  AUTH_REFRESHED_EVENT,
+  AUTH_UNAUTHORIZED_EVENT,
+  api,
+  refreshSession,
+  setAccessToken,
+} from './api';
 
 interface AuthContextValue {
   user: User | null;
   initializing: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  updateProfile: (payload: ProfileUpdatePayload) => Promise<User>;
+  refreshUser: () => Promise<User | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readStoredToken(): string | null {
-  try {
-    return window.sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function storeToken(token: string | null): void {
-  try {
-    if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
-    else window.sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // Session storage is a convenience; auth state still lives in memory.
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [initialToken] = useState<string | null>(() => readStoredToken());
   const [user, setUser] = useState<User | null>(null);
-  const [initializing, setInitializing] = useState(Boolean(initialToken));
+  const [initializing, setInitializing] = useState(true);
 
-  const logout = useCallback(() => {
-    setAccessToken(null);
-    storeToken(null);
-    setUser(null);
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setAccessToken(null);
+      setUser(null);
+    };
+    const handleRefreshed = (event: Event) => {
+      const detail = (event as CustomEvent<{ user?: User }>).detail;
+      if (detail?.user) setUser(detail.user);
+    };
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    window.addEventListener(AUTH_REFRESHED_EVENT, handleRefreshed);
+    return () => {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+      window.removeEventListener(AUTH_REFRESHED_EVENT, handleRefreshed);
+    };
   }, []);
 
   useEffect(() => {
-    if (!initialToken) {
-      setAccessToken(null);
-      setInitializing(false);
-      return;
+    let cancelled = false;
+    setInitializing(true);
+
+    async function restore() {
+      try {
+        const session = await refreshSession();
+        if (cancelled) return;
+        if (!session) {
+          setAccessToken(null);
+          setUser(null);
+          return;
+        }
+        let nextUser = session.user;
+        try {
+          nextUser = await api.getMe();
+        } catch {
+          // The refresh response already carries a valid user; keep it.
+        }
+        if (!cancelled) setUser(nextUser);
+      } catch {
+        if (!cancelled) {
+          setAccessToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (!cancelled) setInitializing(false);
+      }
     }
 
-    let cancelled = false;
-    setAccessToken(initialToken);
-    api
-      .getMe()
-      .then((me) => {
-        if (!cancelled) setUser(me);
-      })
-      .catch(() => {
-        if (!cancelled) logout();
-      })
-      .finally(() => {
-        if (!cancelled) setInitializing(false);
-      });
-
+    void restore();
     return () => {
       cancelled = true;
     };
-  }, [initialToken, logout]);
-
-  useEffect(() => {
-    const handleUnauthorized = () => logout();
-    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
-    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
-  }, [logout]);
+  }, []);
 
   const applySession = useCallback((token: string, nextUser: User) => {
     setAccessToken(token);
-    storeToken(token);
     setUser(nextUser);
   }, []);
 
@@ -107,9 +109,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession],
   );
 
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Signing out locally must still succeed if the network or session is gone.
+    } finally {
+      setAccessToken(null);
+      setUser(null);
+    }
+  }, []);
+
+  const updateProfile = useCallback(async (payload: ProfileUpdatePayload) => {
+    const updated = await api.updateMe(payload);
+    setUser(updated);
+    return updated;
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const me = await api.getMe();
+      setUser(me);
+      return me;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, initializing, login, register, logout }),
-    [user, initializing, login, register, logout],
+    () => ({ user, initializing, login, register, logout, updateProfile, refreshUser }),
+    [user, initializing, login, register, logout, updateProfile, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -135,7 +164,7 @@ export function homeForRole(role: User['role']): string {
 
 export function safeNextPath(next: string | null): string | null {
   if (!next) return null;
-  if (!next.startsWith('/') || next.startsWith('//')) return null;
-  if (next.startsWith('/login')) return null;
+  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
+  if (next.startsWith('/login') || next.startsWith('/reset-password')) return null;
   return next;
 }

@@ -7,10 +7,11 @@ One file per durable decision, using [10-templates/adr-template.md](../../10-tem
 | ADR | Decision | Status | Date |
 | --- | --- | --- | --- |
 | [ADR-0001](ADR-0001-react-fastapi-postgres.md) | React, FastAPI, PostgreSQL stack | accepted, verified | 2026-12-26 |
-| [ADR-0002](ADR-0002-jwt-rbac-security.md) | JWT auth, RBAC, store scoping, admin-only reset, hardening | accepted, implemented, verified | 2026-12-26 |
-| [ADR-0003](ADR-0003-mcp-over-rest.md) | MCP server as bearer-authenticated adapter over REST | accepted, implemented, verified | 2026-12-26 |
+| [ADR-0002](ADR-0002-jwt-rbac-security.md) | JWT auth, RBAC, store scoping, admin-only reset, hardening | accepted, implemented, verified; extended by ADR-0006 | 2026-12-26 |
+| [ADR-0003](ADR-0003-mcp-over-rest.md) | MCP server as bearer-authenticated adapter over REST | accepted, implemented, verified; extended by ADR-0006 | 2026-12-26 |
 | [ADR-0004](ADR-0004-icm-adoption.md) | Adopt ICM folder and progressive context architecture | accepted | 2026-12-26 |
 | [ADR-0005](ADR-0005-dummy-database-environment.md) | Local dummy PostgreSQL on port 5434 with env-only credentials | accepted, implemented, verified | 2026-12-26 |
+| [ADR-0006](ADR-0006-production-hardening.md) | Production hardening: Stripe payments, pickup codes, refresh sessions, migrations, deployment | accepted, implemented; review fixes verified; production deployment and live Stripe/SMTP verification pending | 2026-12-26 |
 
 ## Rules
 

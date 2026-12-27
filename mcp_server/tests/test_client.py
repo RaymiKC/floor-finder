@@ -355,10 +355,16 @@ async def test_empty_success_body_returns_empty_object(
             None,
         ),
         (
-            lambda client: client.confirm_sale("FF-1001"),
+            lambda client: client.confirm_sale("FF-1001", "ABCD2345"),
             "POST",
             "/api/retailer/reservations/FF-1001/confirm",
-            None,
+            {"pickup_code": "ABCD2345"},
+        ),
+        (
+            lambda client: client.confirm_pickup("ABCD2345"),
+            "POST",
+            "/api/retailer/pickups/confirm",
+            {"pickup_code": "ABCD2345"},
         ),
         (
             lambda client: client.reset_demo(),

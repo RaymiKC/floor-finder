@@ -122,15 +122,21 @@ def test_confirm_sale_releases_hold_and_is_idempotent(
     client: TestClient, customer_headers, retailer_headers
 ):
     natural = find_offer(client)
-    reserve(client, natural["id"], headers=customer_headers)
+    created = reserve(client, natural["id"], headers=customer_headers).json()
+    pickup_code = created["pickup_code"]
+    assert pickup_code
 
     first = client.post(
-        "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+        "/api/retailer/reservations/FF-10245/confirm",
+        headers=retailer_headers,
+        json={"pickup_code": pickup_code},
     )
     assert first.status_code == 200, first.text
     body = first.json()
     assert body["reservation"]["status"] == "completed"
     assert body["reservation"]["completed_at"] is not None
+    assert body["reservation"]["pickup_code"] is None
+    assert body["reservation"]["qr_code_svg"] is None
     assert (body["lot"]["on_hand_boxes"], body["lot"]["held_boxes"], body["lot"]["available_boxes"]) == (
         8,
         0,
@@ -138,7 +144,9 @@ def test_confirm_sale_releases_hold_and_is_idempotent(
     )
 
     second = client.post(
-        "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+        "/api/retailer/reservations/FF-10245/confirm",
+        headers=retailer_headers,
+        json={"pickup_code": pickup_code},
     )
     assert second.status_code == 200, second.text
     again = second.json()
@@ -163,7 +171,7 @@ def test_cancelled_reservation_cannot_be_confirmed(
     client: TestClient, customer_headers, retailer_headers
 ):
     natural = find_offer(client)
-    reserve(client, natural["id"], headers=customer_headers)
+    created = reserve(client, natural["id"], headers=customer_headers).json()
     assert (
         client.post(
             "/api/reservations/FF-10245/cancel", headers=customer_headers
@@ -172,7 +180,9 @@ def test_cancelled_reservation_cannot_be_confirmed(
     )
 
     response = client.post(
-        "/api/retailer/reservations/FF-10245/confirm", headers=retailer_headers
+        "/api/retailer/reservations/FF-10245/confirm",
+        headers=retailer_headers,
+        json={"pickup_code": created["pickup_code"]},
     )
     assert response.status_code == 409
     assert response.json()["code"] == "reservation_cancelled"
@@ -218,7 +228,9 @@ def test_retailer_cannot_confirm_another_store_reservation(
     reference = created.json()["reference"]
 
     response = client.post(
-        f"/api/retailer/reservations/{reference}/confirm", headers=retailer_headers
+        f"/api/retailer/reservations/{reference}/confirm",
+        headers=retailer_headers,
+        json={"pickup_code": created.json()["pickup_code"]},
     )
     assert response.status_code == 404
 
@@ -244,7 +256,9 @@ def test_unknown_retailer_resources_return_404(client: TestClient, retailer_head
     )
     assert (
         client.post(
-            "/api/retailer/reservations/FF-00000/confirm", headers=retailer_headers
+            "/api/retailer/reservations/FF-00000/confirm",
+            headers=retailer_headers,
+            json={"pickup_code": "ABCDEFGH"},
         ).status_code
         == 404
     )

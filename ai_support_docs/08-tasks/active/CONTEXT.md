@@ -4,7 +4,8 @@ Current boards. Each board holds workstreams, owners, statuses, dependencies, an
 
 ## Boards
 
-- No active phase board right now. The auth, dummy database, MCP, Playwright, Overseer, and ICM phase closed on 2026-12-26 and is archived at [11-archive/2026-12-26-auth-mcp-icm-walkthrough.md](../../11-archive/2026-12-26-auth-mcp-icm-walkthrough.md).
+- [2026-12-26-production-ready.md](2026-12-26-production-ready.md): production-ready phase for payments, pickup verification, catalogue and admin management, customer accounts, mobile UX, and deployment operations.
+- The auth, dummy database, MCP, Playwright, Overseer, and ICM phase closed on 2026-12-26 and is archived at [11-archive/2026-12-26-auth-mcp-icm-walkthrough.md](../../11-archive/2026-12-26-auth-mcp-icm-walkthrough.md).
 
 ## Rules
 

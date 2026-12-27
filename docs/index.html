@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FloorFinder — Find clearance flooring around the corner</title>
-  <meta name="description" content="FloorFinder is a working prototype for finding clearance and in-stock flooring from local stores, comparing whole-box prices, reserving online with a 5% deposit, and confirming pickup in store.">
+  <title>FloorFinder — Local clearance flooring, reserved online</title>
+  <meta name="description" content="FloorFinder is a production-ready marketplace for clearance and in-stock flooring from local stores: Stripe Checkout deposits, 8-character pickup codes, retailer catalogue and CSV import, admin ledger and refunds, and mobile-ready customer accounts.">
   <meta name="theme-color" content="#1f4d3c">
+  <link rel="canonical" href="https://raymikc.github.io/floor-finder/">
   <meta property="og:title" content="FloorFinder — Local flooring deals, reserved online">
-  <meta property="og:description" content="A working React + FastAPI + PostgreSQL prototype with customer, retailer, and admin workspaces, JWT auth, Swagger, an MCP server, and a full Playwright walkthrough.">
+  <meta property="og:description" content="A production-ready React + FastAPI + PostgreSQL marketplace with Stripe Checkout, rotating refresh-cookie auth, verified pickup codes, retailer catalogue tools, and a 236-check Playwright walkthrough.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="screenshots/02-customer-offers.png">
+  <meta property="og:url" content="https://raymikc.github.io/floor-finder/">
+  <meta property="og:image" content="https://raymikc.github.io/floor-finder/screenshots/customer-offers.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -31,7 +33,7 @@
 
       <nav class="site-nav" aria-label="Primary">
         <a href="#workspaces">Workspaces</a>
-        <a href="#flow">Sample flow</a>
+        <a href="#flow">Flow</a>
         <a href="#showcase">Showcase</a>
         <a href="#security">Security</a>
         <a href="#architecture">Architecture</a>
@@ -52,9 +54,9 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <p class="eyebrow">Local flooring. Better prices. Working prototype.</p>
+          <p class="eyebrow">Local flooring. Real deposits. Production-ready.</p>
           <h1>Find your perfect floor, <em>right around the corner.</em></h1>
-          <p class="hero-lead">FloorFinder helps shoppers search clearance and in-stock flooring from local stores, compare whole-box totals, reserve online with a 5% deposit, and pick up in store.</p>
+          <p class="hero-lead">FloorFinder helps shoppers find clearance and in-stock flooring from local stores, compare whole-box totals, reserve with a 5% deposit through Stripe Checkout (or in store in local manual mode), and pick up with a one-time 8-character pickup code.</p>
           <div class="hero-actions">
             <a class="btn btn--primary" href="#showcase">
               Explore the walkthrough
@@ -66,22 +68,22 @@
             </a>
           </div>
 
-          <div class="hero-stats" aria-label="Prototype at a glance">
+          <div class="hero-stats" aria-label="Verified production checks">
             <div class="stat">
-              <strong>3</strong>
-              <span>role workspaces</span>
+              <strong>106</strong>
+              <span>backend tests</span>
             </div>
             <div class="stat">
-              <strong>12</strong>
-              <span>sample lots</span>
+              <strong>136</strong>
+              <span>MCP tests</span>
             </div>
             <div class="stat">
-              <strong>64</strong>
+              <strong>236</strong>
               <span>Playwright checks</span>
             </div>
             <div class="stat">
-              <strong>44</strong>
-              <span>backend tests</span>
+              <strong>19/19</strong>
+              <span>live MCP checks</span>
             </div>
           </div>
         </div>
@@ -92,7 +94,7 @@
               <span></span><span></span><span></span>
               <small>floorfinder · compare offers</small>
             </div>
-            <img src="screenshots/02-customer-offers.png" width="1440" height="1000" alt="FloorFinder compare offers page showing three engineered hardwood lots with whole-box totals and availability">
+            <img src="screenshots/customer-offers.png" width="1440" height="1098" alt="FloorFinder compare offers page showing three engineered hardwood lots with whole-box totals and availability">
           </div>
 
           <div class="floating-card floating-card--hold">
@@ -100,8 +102,8 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7v10l8 4 8-4Z"/><path d="m4 7 8 4 8-4"/><path d="M12 11v10"/></svg>
             </span>
             <div>
-              <strong>FF-10245 · 22 boxes held</strong>
-              <span>Westside Floors · pickup pass ready</span>
+              <strong>FF-10245 · pickup code ready</strong>
+              <span>8-character code · QR pass · Westside Floors</span>
             </div>
           </div>
 
@@ -111,7 +113,7 @@
             </span>
             <div>
               <strong>$2,200 total · $110 deposit</strong>
-              <span>Balance $2,090 due at pickup</span>
+              <span>Stripe Checkout or in-store deposit · balance $2,090</span>
             </div>
           </div>
         </div>
@@ -123,54 +125,57 @@
         <div class="section-head reveal">
           <p class="eyebrow">One marketplace, three workspaces</p>
           <h2>Every side of the sale, <em>already connected.</em></h2>
-          <p>FloorFinder is not a slide deck. It is a clickable React app backed by a real API and PostgreSQL, with a role-aware experience for shoppers, stores, and the FloorFinder team.</p>
+          <p>FloorFinder is no longer a prototype. It is a production-ready React app backed by FastAPI and PostgreSQL, with role-aware experiences for shoppers, stores, and the FloorFinder team, plus public trust pages and mobile navigation.</p>
         </div>
 
         <div class="workspace-grid">
           <article class="workspace-card reveal">
             <div class="workspace-card__media">
-              <img src="screenshots/01-customer-search.png" width="1440" height="1000" loading="lazy" alt="Customer search page with city, flooring type, area, and waste inputs">
+              <img src="screenshots/customer-home.png" width="1440" height="1000" loading="lazy" alt="Customer home page with local flooring search and featured clearance offers">
               <span class="workspace-card__tag">Customer</span>
             </div>
             <div class="workspace-card__body">
-              <h3>Find it. Compare it. Hold it.</h3>
-              <p>Search by pickup city, flooring type, project area, and waste allowance. Only lots that can cover the whole order from one store appear.</p>
+              <h3>Find it. Compare it. Hold it. Pick it up.</h3>
+              <p>Search by pickup city, flooring type, project area, and waste allowance. Compare whole-box offers from local stores, reserve with a deposit, and keep the pickup code in one place.</p>
               <ul class="check-list">
-                <li>Whole-box totals and deposit shown up front</li>
-                <li>22 boxes for the sample 500 sq. ft. project</li>
-                <li>QR pickup pass with reference FF-10245</li>
+                <li>Public store directory, store pages, How it works, FAQ, Contact, Terms, and Privacy</li>
+                <li>Stripe Checkout deposit or manual in-store deposit in local mode</li>
+                <li>Account profile, My reservations, retry payment, cancel with refund status, forgot and reset password</li>
+                <li>Mobile bottom nav, drawer, skip link, 44 px targets, and 16 px inputs</li>
               </ul>
             </div>
           </article>
 
           <article class="workspace-card workspace-card--retailer reveal">
             <div class="workspace-card__media">
-              <img src="screenshots/05-retailer-hold.png" width="1440" height="1717" loading="lazy" alt="Retailer workspace showing an active FF-10245 hold and Natural Oak stock counts of 30 on hand, 22 held, and 8 available">
+              <img src="screenshots/retailer-pickups.png" width="1440" height="1242" loading="lazy" alt="Retailer pickups tab showing reservations and pickup code confirmation">
               <span class="workspace-card__tag workspace-card__tag--retailer">Retailer</span>
             </div>
             <div class="workspace-card__body">
-              <h3>Protect the hold. Confirm the sale.</h3>
-              <p>The retailer workspace is scoped to one assigned store. Staff see on hand, held, and available boxes and can simulate scanning the pickup code.</p>
+              <h3>Protect the hold. Confirm by pickup code.</h3>
+              <p>The retailer workspace is scoped to one assigned store. Staff manage the catalogue, import CSV stock updates, and confirm pickups with the customer's 8-character code.</p>
               <ul class="check-list">
-                <li>Edits below held boxes are rejected</li>
-                <li>Sold out keeps held stock protected</li>
-                <li>Confirm sale releases the hold: 8 / 0 / 8</li>
+                <li>Pickups, Catalogue, and Store profile tabs with store-scoped data</li>
+                <li>Pickup codes and QR payloads are redacted from retailer views</li>
+                <li>Add, edit, deactivate, or CSV-import lots; held-stock and active-hold protection</li>
+                <li>Wrong codes are rejected; repeat confirmation is idempotent; stock moves 30 / 22 / 8 → 8 / 0 / 8</li>
               </ul>
             </div>
           </article>
 
           <article class="workspace-card workspace-card--admin reveal">
             <div class="workspace-card__media">
-              <img src="screenshots/08-admin-referrals.png" width="1440" height="1100" loading="lazy" alt="Admin workspace showing referral metrics, $2,200 in completed sales, and $110 in earned commission">
+              <img src="screenshots/admin-overview.png" width="1440" height="1215" loading="lazy" alt="Admin overview showing reservation, active hold, completed sale, and commission metrics">
               <span class="workspace-card__tag workspace-card__tag--admin">Admin</span>
             </div>
             <div class="workspace-card__body">
-              <h3>Track every referral, earn once.</h3>
-              <p>The admin ledger follows each reservation from Reserved to Completed. Commission is recorded only when the store confirms pickup.</p>
+              <h3>Run the marketplace from one workspace.</h3>
+              <p>Overview, Stores, Accounts, and Ledger tabs give operators the full picture: metrics, store and account management, CSV exports, and refunds.</p>
               <ul class="check-list">
-                <li>$2,200 sale → $110 commission earned</li>
-                <li>Repeat confirmation never double-counts</li>
-                <li>Demo reset restores sample data safely</li>
+                <li>Metrics for reservations, active holds, completed sales, commission earned, and pending commission</li>
+                <li>Create and edit stores; create retailer and admin accounts with self and last-admin guards</li>
+                <li>Filter the ledger by status, payment, or store; export CSV with formula neutralization</li>
+                <li>Refund paid or late-paid holds; commission is earned once on completion; demo reset only when demo data is seeded</li>
               </ul>
             </div>
           </article>
@@ -181,40 +186,40 @@
     <section class="section section--alt" id="flow">
       <div class="container">
         <div class="section-head reveal">
-          <p class="eyebrow">The demo story</p>
-          <h2>From first search to confirmed sale, <em>in five steps.</em></h2>
-          <p>Everything on this page follows one sample project: 500 square feet of engineered hardwood in Mississauga, with 10% waste.</p>
+          <p class="eyebrow">The end-to-end flow</p>
+          <h2>From first search to confirmed pickup, <em>in five steps.</em></h2>
+          <p>The sample project is 500 square feet of engineered hardwood in Mississauga with 10% waste. Payments, pickup verification, and commission are wired through the same flow in production.</p>
         </div>
 
         <div class="flow-grid">
           <article class="flow-step reveal">
             <span class="flow-step__num">1</span>
             <h3>Search</h3>
-            <p>Pick a city, flooring type, area, and waste allowance.</p>
+            <p>Pick a city, flooring type, area, and waste allowance, or browse the public store directory.</p>
             <code>500 sq. ft. + 10% waste</code>
           </article>
           <article class="flow-step reveal">
             <span class="flow-step__num">2</span>
             <h3>Compare</h3>
-            <p>Only whole-box offers that cover the full project are shown.</p>
+            <p>Only whole-box offers that cover the full project are shown, with totals and deposit up front.</p>
             <code>3 lots · lowest $2,200</code>
           </article>
           <article class="flow-step reveal">
             <span class="flow-step__num">3</span>
-            <h3>Reserve</h3>
-            <p>A 5% deposit holds 22 boxes and creates a QR pickup pass.</p>
+            <h3>Reserve &amp; pay</h3>
+            <p>A 5% deposit holds 22 boxes through Stripe Checkout, or in store in local manual mode, and issues an 8-character pickup code plus QR pass.</p>
             <code>$110 deposit · FF-10245</code>
           </article>
           <article class="flow-step reveal">
             <span class="flow-step__num">4</span>
-            <h3>Confirm</h3>
-            <p>The store scans the code, protects the hold, and confirms pickup.</p>
+            <h3>Confirm by code</h3>
+            <p>Store staff enter or scan the customer's 8-character pickup code. Only paid or manual-deposit reservations can be confirmed.</p>
             <code>30 / 22 / 8 → 8 / 0 / 8</code>
           </article>
           <article class="flow-step reveal">
             <span class="flow-step__num">5</span>
             <h3>Get paid</h3>
-            <p>Commission is earned once when the sale completes.</p>
+            <p>Commission is earned once when the sale completes. Admins can filter the ledger, export CSV, and refund eligible payments.</p>
             <code>$110 earned · never doubled</code>
           </article>
         </div>
@@ -238,8 +243,39 @@
           <div>
             <span>Deposit / balance</span>
             <strong>$110 / $2,090</strong>
-            <span style="margin-top:5px;text-transform:none;letter-spacing:0;font-weight:600;">5% held online · rest at pickup</span>
+            <span style="margin-top:5px;text-transform:none;letter-spacing:0;font-weight:600;">5% online or in store · rest at pickup</span>
           </div>
+        </div>
+
+        <div class="foundation-head reveal">
+          <h3>The production layer, <em>beyond the sample flow.</em></h3>
+          <p>Customer accounts, live payment states, retailer operations, admin tools, and launch infrastructure are all part of the build.</p>
+        </div>
+        <div class="security-grid">
+          <article class="security-card reveal">
+            <h3>Payments that reconcile</h3>
+            <p>Stripe Checkout creates a CAD deposit session. Signed webhooks verify raw-body HMAC-SHA256, paid status, exact deposit cents, currency, and current session; cancelled or expired late payments stay visible and refundable.</p>
+          </article>
+          <article class="security-card reveal">
+            <h3>Pickup verification</h3>
+            <p>Every reservation gets a unique 8-character code and QR payload. Confirmation is paid-only, store-scoped, and idempotent; retailer views never expose pickup secrets.</p>
+          </article>
+          <article class="security-card reveal">
+            <h3>Retailer catalogue tools</h3>
+            <p>Add, edit, deactivate, and CSV-import lots with held-stock protection, sold-out handling, active-hold checks, and a store-scoped pickup queue.</p>
+          </article>
+          <article class="security-card reveal">
+            <h3>Admin operations</h3>
+            <p>Overview metrics, store and account management, ledger filters, formula-safe CSV export, and refunds for paid or late-paid reservations.</p>
+          </article>
+          <article class="security-card reveal">
+            <h3>Public trust and mobile</h3>
+            <p>Stores, Store detail, How it works, For stores, FAQ, Contact, Terms, and Privacy pages, plus a mobile drawer, bottom navigation, skip link, and large tap targets.</p>
+          </article>
+          <article class="security-card reveal">
+            <h3>Launch infrastructure</h3>
+            <p>Fail-closed production config, Alembic migrations, structured JSON logs, <code>/api/health</code> and <code>/api/ready</code>, GitHub Actions CI with PostgreSQL 17, and a production Compose topology.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -247,78 +283,134 @@
     <section class="section" id="showcase">
       <div class="container">
         <div class="section-head reveal">
-          <p class="eyebrow">Screenshots from the live prototype</p>
+          <p class="eyebrow">Screenshots from the production build</p>
           <h2>A complete walkthrough, <em>captured in the browser.</em></h2>
-          <p>Every image below comes from the automated Playwright run. Tap any screenshot to open it full size, then use the arrow keys to browse.</p>
+          <p>These images come from the final Playwright production walkthrough. Tap any screenshot to open it full size, then use the arrow keys to browse.</p>
         </div>
 
         <div class="filter-row" role="group" aria-label="Filter screenshots by workspace">
           <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">All</button>
           <button class="filter-btn" type="button" data-filter="customer" aria-pressed="false">Customer</button>
+          <button class="filter-btn" type="button" data-filter="platform" aria-pressed="false">Platform</button>
           <button class="filter-btn" type="button" data-filter="retailer" aria-pressed="false">Retailer</button>
           <button class="filter-btn" type="button" data-filter="admin" aria-pressed="false">Admin</button>
-          <button class="filter-btn" type="button" data-filter="platform" aria-pressed="false">Platform</button>
         </div>
+        <p class="gallery-count" data-gallery-count aria-live="polite">Showing 23 of 23 desktop screenshots</p>
 
         <div class="gallery-grid">
-          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/01-customer-search.png" data-caption="Page 1 — Customer search: city, flooring type, area, and waste allowance with clear defaults.">
-            <div class="shot__frame"><img src="screenshots/01-customer-search.png" width="1440" height="1000" loading="lazy" alt="Customer search landing page"></div>
-            <figcaption class="shot__caption"><div><strong>Search by project</strong><span>City, flooring type, area, and waste.</span></div><span class="shot__badge">Customer</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-home.png" data-caption="Customer home — local search entry point with pickup city, flooring type, project area, and waste allowance.">
+            <div class="shot__frame"><img src="screenshots/customer-home.png" width="1440" height="1000" loading="lazy" alt="Customer home page with flooring search"></div>
+            <figcaption class="shot__caption"><div><strong>Customer home</strong><span>Search local clearance and in-stock flooring.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/02-customer-offers.png" data-caption="Page 2 — Compare offers: three lots that cover 22 boxes, with whole-box totals and the lowest total badged.">
-            <div class="shot__frame"><img src="screenshots/02-customer-offers.png" width="1440" height="1000" loading="lazy" alt="Compare offers page with three engineered hardwood offers"></div>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-offers.png" data-caption="Compare offers — whole-box totals, availability, and deposit-ready offers that cover the full project.">
+            <div class="shot__frame"><img src="screenshots/customer-offers.png" width="1440" height="1098" loading="lazy" alt="Compare offers page with three engineered hardwood lots"></div>
             <figcaption class="shot__caption"><div><strong>Compare whole-box offers</strong><span>Only lots that cover the full project appear.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/03-customer-reserve.png" data-caption="Page 3 — Reserve: the full price breakdown, deposit, and balance before the customer commits.">
-            <div class="shot__frame"><img src="screenshots/03-customer-reserve.png" width="1440" height="1000" loading="lazy" alt="Reserve page with order summary, deposit, and balance"></div>
-            <figcaption class="shot__caption"><div><strong>Reserve with confidence</strong><span>Price, deposit, and balance shown up front.</span></div><span class="shot__badge">Customer</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-offer-detail.png" data-caption="Offer detail — lot details, store, pricing, and the reserve action before checkout.">
+            <div class="shot__frame"><img src="screenshots/customer-offer-detail.png" width="1440" height="1415" loading="lazy" alt="Offer detail page with lot information and reserve action"></div>
+            <figcaption class="shot__caption"><div><strong>Offer detail</strong><span>Review the lot and reserve the hold.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/04-customer-reservation.png" data-caption="Page 5 — Pickup pass: a real QR code, reference FF-10245, store address, and reservation timeline.">
-            <div class="shot__frame"><img src="screenshots/04-customer-reservation.png" width="1440" height="1400" loading="lazy" alt="Pickup pass with QR code, reference FF-10245, and order summary"></div>
-            <figcaption class="shot__caption"><div><strong>QR pickup pass</strong><span>Reference FF-10245 and store details.</span></div><span class="shot__badge">Customer</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/stores-directory.png" data-caption="Public store directory — browse participating flooring stores before searching or reserving.">
+            <div class="shot__frame"><img src="screenshots/stores-directory.png" width="1440" height="1207" loading="lazy" alt="Public store directory page with participating flooring stores"></div>
+            <figcaption class="shot__caption"><div><strong>Public store directory</strong><span>Browse participating stores and locations.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/09-login.png" data-caption="Page 4 — Role-based sign in: demo accounts for customer, retailer, and admin, with customer self-registration.">
-            <div class="shot__frame"><img src="screenshots/09-login.png" width="1440" height="1000" loading="lazy" alt="Login page with customer, retailer, and admin demo account cards"></div>
-            <figcaption class="shot__caption"><div><strong>Role-based sign in</strong><span>Customer, retailer, and admin accounts.</span></div><span class="shot__badge">Platform</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/store-detail.png" data-caption="Store detail — public store page with address, contact details, and available clearance lots.">
+            <div class="shot__frame"><img src="screenshots/store-detail.png" width="1440" height="1373" loading="lazy" alt="Public store detail page with store information and lots"></div>
+            <figcaption class="shot__caption"><div><strong>Store detail</strong><span>Public store page with location and offers.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/05-retailer-hold.png" data-caption="Page 6 — Retailer workspace: FF-10245 holds 22 boxes while Natural Oak sits at 30 on hand / 22 held / 8 available.">
-            <div class="shot__frame"><img src="screenshots/05-retailer-hold.png" width="1440" height="1717" loading="lazy" alt="Retailer workspace showing held stock protection"></div>
-            <figcaption class="shot__caption"><div><strong>Held stock protection</strong><span>30 on hand · 22 held · 8 available.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-my-reservations.png" data-caption="My reservations — filter All / Active / Past, retry a pending payment, view the pickup pass, or cancel.">
+            <div class="shot__frame"><img src="screenshots/customer-my-reservations.png" width="1440" height="1080" loading="lazy" alt="My reservations page with All, Active, and Past filters"></div>
+            <figcaption class="shot__caption"><div><strong>My reservations</strong><span>Track holds, retry payment, and cancel.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/06-retailer-scan.png" data-caption="Page 6 — Simulated QR scan: the store finds FF-10245 and confirms the sale.">
-            <div class="shot__frame"><img src="screenshots/06-retailer-scan.png" width="1440" height="1000" loading="lazy" alt="Retailer scan modal showing reservation found for FF-10245"></div>
-            <figcaption class="shot__caption"><div><strong>Simulated QR scan</strong><span>Find the hold and confirm pickup.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-reservation-pickup-code.png" data-caption="Pickup pass — reservation status, payment state, 8-character pickup code, QR payload, store address, and timeline.">
+            <div class="shot__frame"><img src="screenshots/customer-reservation-pickup-code.png" width="1440" height="1571" loading="lazy" alt="Reservation page showing payment state, pickup code, and QR pass"></div>
+            <figcaption class="shot__caption"><div><strong>Pickup code and QR pass</strong><span>Payment state, store details, and pickup code.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/07-retailer-sold.png" data-caption="Page 6 — Sale confirmed: the hold releases and Natural Oak stock moves to 8 on hand / 0 held / 8 available.">
-            <div class="shot__frame"><img src="screenshots/07-retailer-sold.png" width="1440" height="1600" loading="lazy" alt="Retailer workspace after sale confirmation showing completed reservation"></div>
-            <figcaption class="shot__caption"><div><strong>Sale confirmed</strong><span>Hold released; stock moves to 8 / 0 / 8.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          <figure class="shot reveal" data-category="customer" data-lightbox data-full="screenshots/customer-account.png" data-caption="Account — customer profile details and password recovery entry points.">
+            <div class="shot__frame"><img src="screenshots/customer-account.png" width="1440" height="1000" loading="lazy" alt="Customer account page with profile details"></div>
+            <figcaption class="shot__caption"><div><strong>Customer account</strong><span>Profile details and password recovery.</span></div><span class="shot__badge">Customer</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="admin" data-lightbox data-full="screenshots/08-admin-referrals.png" data-caption="Page 7 — Admin workspace: completed sales total $2,200, commission earned $110 once, and one referral row.">
-            <div class="shot__frame"><img src="screenshots/08-admin-referrals.png" width="1440" height="1100" loading="lazy" alt="Admin referral ledger with KPIs and commission earned"></div>
-            <figcaption class="shot__caption"><div><strong>Commission ledger</strong><span>$2,200 sale · $110 earned once.</span></div><span class="shot__badge">Admin</span></figcaption>
+          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/login.png" data-caption="Sign in — customer, retailer, and admin access with self-registration and forgot-password links.">
+            <div class="shot__frame"><img src="screenshots/login.png" width="1440" height="1000" loading="lazy" alt="Login page with customer, retailer, and admin access"></div>
+            <figcaption class="shot__caption"><div><strong>Role-based sign in</strong><span>Access tokens stay in memory; refresh cookie rotates.</span></div><span class="shot__badge">Platform</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/10-demo-guide-admin.png" data-caption="Demo guide: administrators can reset the sample data and restore the starting stock.">
-            <div class="shot__frame"><img src="screenshots/10-demo-guide-admin.png" width="1440" height="1000" loading="lazy" alt="Demo guide dialog with reset option for administrators"></div>
-            <figcaption class="shot__caption"><div><strong>Admin-only demo reset</strong><span>Restore sample data in one click.</span></div><span class="shot__badge">Platform</span></figcaption>
+          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/forgot-password.png" data-caption="Forgot password — request a reset email; production sends through STARTTLS SMTP or a token-safe log fallback in local mode.">
+            <div class="shot__frame"><img src="screenshots/forgot-password.png" width="1440" height="1000" loading="lazy" alt="Forgot password page"></div>
+            <figcaption class="shot__caption"><div><strong>Forgot password</strong><span>Rate-limited reset flow with token-safe delivery.</span></div><span class="shot__badge">Platform</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/11-access-restricted.png" data-caption="Route guards: the browser explains role boundaries, while the API enforces them on every request.">
-            <div class="shot__frame"><img src="screenshots/11-access-restricted.png" width="1440" height="1000" loading="lazy" alt="Access restricted page explaining that an admin account is required"></div>
-            <figcaption class="shot__caption"><div><strong>Route guards and roles</strong><span>UI guidance on top of server-side RBAC.</span></div><span class="shot__badge">Platform</span></figcaption>
+          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/reset-password.png" data-caption="Reset password — invalid or missing token state; valid reset links revoke existing refresh sessions.">
+            <div class="shot__frame"><img src="screenshots/reset-password.png" width="1440" height="1000" loading="lazy" alt="Reset password page showing an invalid token state"></div>
+            <figcaption class="shot__caption"><div><strong>Reset password</strong><span>Clear error states and session revocation.</span></div><span class="shot__badge">Platform</span></figcaption>
           </figure>
 
-          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/12-swagger-authorized.png" data-caption="Swagger UI: authorize with the OAuth2 password flow and call protected endpoints interactively.">
-            <div class="shot__frame"><img src="screenshots/12-swagger-authorized.png" width="1440" height="1000" loading="lazy" alt="Swagger UI with OAuth2 authorization and locked protected endpoints"></div>
-            <figcaption class="shot__caption"><div><strong>Swagger with OAuth2</strong><span>Authorize and call protected endpoints.</span></div><span class="shot__badge">Platform</span></figcaption>
+          <figure class="shot reveal" data-category="platform" data-lightbox data-full="screenshots/demo-guide.png" data-caption="Demo guide — visible only in demo mode; production builds hide demo chrome and start with VITE_DEMO_MODE=false.">
+            <div class="shot__frame"><img src="screenshots/demo-guide.png" width="1440" height="1000" loading="lazy" alt="Demo guide dialog shown in demo mode"></div>
+            <figcaption class="shot__caption"><div><strong>Demo mode guide</strong><span>Demo chrome is hidden in production builds.</span></div><span class="shot__badge">Platform</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-pickups.png" data-caption="Retailer pickups — store-scoped reservation queue with pickup code confirmation and redacted secret fields.">
+            <div class="shot__frame"><img src="screenshots/retailer-pickups.png" width="1440" height="1242" loading="lazy" alt="Retailer pickups tab with reservation queue"></div>
+            <figcaption class="shot__caption"><div><strong>Retailer pickups</strong><span>Store-scoped queue with code confirmation.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-held-stock-protected.png" data-caption="Held-stock protection — editing stock below held boxes is rejected while active holds exist.">
+            <div class="shot__frame"><img src="screenshots/retailer-held-stock-protected.png" width="1440" height="1000" loading="lazy" alt="Retailer catalogue showing held-stock protection error"></div>
+            <figcaption class="shot__caption"><div><strong>Held-stock protection</strong><span>Edits below held boxes are rejected.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-catalogue.png" data-caption="Retailer catalogue — add, edit, deactivate, sold-out, and CSV import controls in one catalogue view.">
+            <div class="shot__frame"><img src="screenshots/retailer-catalogue.png" width="1440" height="1524" loading="lazy" alt="Retailer catalogue page with lot management controls"></div>
+            <figcaption class="shot__caption"><div><strong>Retailer catalogue</strong><span>Lot CRUD, sold-out, and CSV import.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-add-lot.png" data-caption="Add lot dialog — create a new lot with SKU, dimensions, price, stock, and store details.">
+            <div class="shot__frame"><img src="screenshots/retailer-add-lot.png" width="1440" height="1000" loading="lazy" alt="Add lot dialog in the retailer catalogue"></div>
+            <figcaption class="shot__caption"><div><strong>Add lot dialog</strong><span>Create and edit catalogue lots.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-import-result.png" data-caption="CSV import result — bulk stock updates report imported rows and validation issues.">
+            <div class="shot__frame"><img src="screenshots/retailer-import-result.png" width="1440" height="1000" loading="lazy" alt="CSV import result dialog in the retailer catalogue"></div>
+            <figcaption class="shot__caption"><div><strong>CSV import result</strong><span>Bulk catalogue updates with validation feedback.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-pickup-wrong-code.png" data-caption="Wrong pickup code — incorrect codes are rejected without revealing or consuming the reservation.">
+            <div class="shot__frame"><img src="screenshots/retailer-pickup-wrong-code.png" width="1440" height="1000" loading="lazy" alt="Retailer pickup confirmation showing a rejected wrong code"></div>
+            <figcaption class="shot__caption"><div><strong>Wrong code rejected</strong><span>Pickup confirmation requires the exact code.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="retailer" data-lightbox data-full="screenshots/retailer-pickup-confirmed.png" data-caption="Pickup confirmed — paid or manual-deposit reservation completes, the hold releases, and stock moves to 8 / 0 / 8.">
+            <div class="shot__frame"><img src="screenshots/retailer-pickup-confirmed.png" width="1440" height="1625" loading="lazy" alt="Retailer workspace after pickup confirmation showing completed reservation"></div>
+            <figcaption class="shot__caption"><div><strong>Pickup confirmed</strong><span>Hold released; stock moves to 8 / 0 / 8.</span></div><span class="shot__badge">Retailer</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="admin" data-lightbox data-full="screenshots/admin-overview.png" data-caption="Admin overview — reservations, active holds, completed sales, commission earned, and pending commission in one place.">
+            <div class="shot__frame"><img src="screenshots/admin-overview.png" width="1440" height="1215" loading="lazy" alt="Admin overview page with marketplace metrics"></div>
+            <figcaption class="shot__caption"><div><strong>Admin overview</strong><span>Live operational metrics and shortcuts.</span></div><span class="shot__badge">Admin</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="admin" data-lightbox data-full="screenshots/admin-stores.png" data-caption="Admin stores — create and edit participating stores with contact and location details.">
+            <div class="shot__frame"><img src="screenshots/admin-stores.png" width="1440" height="1000" loading="lazy" alt="Admin stores tab with store management table"></div>
+            <figcaption class="shot__caption"><div><strong>Admin stores</strong><span>Create and edit participating stores.</span></div><span class="shot__badge">Admin</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="admin" data-lightbox data-full="screenshots/admin-accounts.png" data-caption="Admin accounts — create retailer and admin accounts with role and store assignment guards.">
+            <div class="shot__frame"><img src="screenshots/admin-accounts.png" width="1440" height="1000" loading="lazy" alt="Admin accounts tab with account management table"></div>
+            <figcaption class="shot__caption"><div><strong>Admin accounts</strong><span>Retailer and admin accounts with safety guards.</span></div><span class="shot__badge">Admin</span></figcaption>
+          </figure>
+
+          <figure class="shot reveal" data-category="admin" data-lightbox data-full="screenshots/admin-ledger.png" data-caption="Admin ledger — filter by status, payment, or store; export formula-safe CSV; refund paid or late-paid reservations.">
+            <div class="shot__frame"><img src="screenshots/admin-ledger.png" width="1440" height="1000" loading="lazy" alt="Admin ledger tab with filters and commission data"></div>
+            <figcaption class="shot__caption"><div><strong>Admin ledger</strong><span>Filters, CSV export, and refunds.</span></div><span class="shot__badge">Admin</span></figcaption>
           </figure>
         </div>
 
@@ -328,37 +420,57 @@
               <p class="eyebrow">Mobile-ready</p>
               <h3>Looks right on a phone, too.</h3>
             </div>
-            <p>The same flow was repeated at 390 pixels wide with no horizontal overflow. Tap any phone to enlarge.</p>
+            <p>The final walkthrough was repeated at 390 px and 360 px wide with zero horizontal overflow. Tap any phone to enlarge.</p>
           </div>
 
           <div class="mobile-grid">
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-01-login.png" data-caption="Mobile — Sign in with the demo role cards.">
-              <img src="screenshots/mobile-01-login.png" width="390" height="844" loading="lazy" alt="Mobile login screen">
-              <span>Sign in</span>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-home.png" data-caption="Mobile — home with bottom navigation and local search.">
+              <img src="screenshots/mobile-home.png" width="390" height="844" loading="lazy" alt="Mobile FloorFinder home screen">
+              <span>Home</span>
             </div>
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-02-home-customer.png" data-caption="Mobile — Customer home after signing in.">
-              <img src="screenshots/mobile-02-home-customer.png" width="390" height="844" loading="lazy" alt="Mobile customer home screen">
-              <span>Customer home</span>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-drawer.png" data-caption="Mobile — navigation drawer with role-aware links.">
+              <img src="screenshots/mobile-drawer.png" width="390" height="844" loading="lazy" alt="Mobile navigation drawer">
+              <span>Navigation drawer</span>
             </div>
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-03-offers.png" data-caption="Mobile — Compare offers in a stacked card layout.">
-              <img src="screenshots/mobile-03-offers.png" width="390" height="844" loading="lazy" alt="Mobile compare offers screen">
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-offers.png" data-caption="Mobile — compare offers in a stacked card layout.">
+              <img src="screenshots/mobile-offers.png" width="390" height="844" loading="lazy" alt="Mobile compare offers screen">
               <span>Compare offers</span>
             </div>
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-04-reserve.png" data-caption="Mobile — Reserve the sample project from the offer detail page.">
-              <img src="screenshots/mobile-04-reserve.png" width="390" height="844" loading="lazy" alt="Mobile reserve screen">
-              <span>Reserve</span>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-offer-detail.png" data-caption="Mobile — offer detail with a sticky primary action.">
+              <img src="screenshots/mobile-offer-detail.png" width="390" height="844" loading="lazy" alt="Mobile offer detail with sticky action">
+              <span>Offer detail</span>
             </div>
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-05-reservation.png" data-caption="Mobile — Pickup pass with QR code and FF-10245.">
-              <img src="screenshots/mobile-05-reservation.png" width="390" height="844" loading="lazy" alt="Mobile pickup pass screen">
-              <span>Pickup pass</span>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-reservation.png" data-caption="Mobile — reservation page with payment state and 8-character pickup code.">
+              <img src="screenshots/mobile-reservation.png" width="390" height="2696" loading="lazy" alt="Mobile reservation pickup code page">
+              <span>Pickup code</span>
             </div>
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-06-retailer.png" data-caption="Mobile — Retailer stock and hold controls.">
-              <img src="screenshots/mobile-06-retailer.png" width="390" height="844" loading="lazy" alt="Mobile retailer workspace screen">
-              <span>Retailer stock</span>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-my-reservations.png" data-caption="Mobile — My reservations with All, Active, and Past filters.">
+              <img src="screenshots/mobile-my-reservations.png" width="390" height="1519" loading="lazy" alt="Mobile My reservations screen">
+              <span>My reservations</span>
             </div>
-            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-07-admin.png" data-caption="Mobile — Admin ledger showing the completed sale and commission.">
-              <img src="screenshots/mobile-07-admin.png" width="390" height="844" loading="lazy" alt="Mobile admin ledger screen">
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-login.png" data-caption="Mobile — sign in with large touch targets and clear labels.">
+              <img src="screenshots/mobile-login.png" width="390" height="844" loading="lazy" alt="Mobile sign in screen">
+              <span>Sign in</span>
+            </div>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-retailer-pickups.png" data-caption="Mobile — retailer pickups and pickup-code confirmation.">
+              <img src="screenshots/mobile-retailer-pickups.png" width="390" height="1881" loading="lazy" alt="Mobile retailer pickups screen">
+              <span>Retailer pickups</span>
+            </div>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-retailer-catalogue.png" data-caption="Mobile — retailer catalogue and lot controls.">
+              <img src="screenshots/mobile-retailer-catalogue.png" width="390" height="3821" loading="lazy" alt="Mobile retailer catalogue screen">
+              <span>Retailer catalogue</span>
+            </div>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-admin-overview.png" data-caption="Mobile — admin overview metrics.">
+              <img src="screenshots/mobile-admin-overview.png" width="390" height="2321" loading="lazy" alt="Mobile admin overview screen">
+              <span>Admin overview</span>
+            </div>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-admin-ledger.png" data-caption="Mobile — admin ledger filters and rows.">
+              <img src="screenshots/mobile-admin-ledger.png" width="390" height="1552" loading="lazy" alt="Mobile admin ledger screen">
               <span>Admin ledger</span>
+            </div>
+            <div class="phone reveal" data-lightbox data-full="screenshots/mobile-360-home.png" data-caption="360 px — smallest tested viewport with no horizontal overflow.">
+              <img src="screenshots/mobile-360-home.png" width="360" height="800" loading="lazy" alt="FloorFinder home at 360 pixels wide">
+              <span>360 px home</span>
             </div>
           </div>
         </div>
@@ -368,9 +480,9 @@
     <section class="section section--alt" id="security">
       <div class="container">
         <div class="section-head reveal">
-          <p class="eyebrow">Trust is part of the demo</p>
-          <h2>Secure by design, <em>not by hidden buttons.</em></h2>
-          <p>Every role check, store scope, and reservation owner is enforced on the API. The browser only guides the experience.</p>
+          <p class="eyebrow">Production hardening verified</p>
+          <h2>Secure by design, <em>reviewed and remediated.</em></h2>
+          <p>Security review v2 closed with a final PASS and no open findings after remediation; code review v2 is accepted with follow-ups and no blockers. Every role check, store scope, pickup rule, and reservation owner is enforced on the API.</p>
         </div>
 
         <div class="security-grid">
@@ -378,40 +490,40 @@
             <div class="security-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 20 3"/><path d="m18 5 2 2"/><path d="m15 8 2 2"/></svg>
             </div>
-            <h3>OAuth2 + JWT</h3>
-            <p>Password flow issues short-lived HS256 bearer tokens. Passwords are hashed with Argon2 and unknown accounts pay a dummy verification cost.</p>
+            <h3>Refresh-cookie sessions</h3>
+            <p>Short-lived access JWTs stay in memory. A rotating refresh token lives in the HttpOnly <code>ff_refresh</code> cookie (Path <code>/api/auth</code>, SameSite=Lax, Secure in production), with reuse detection, logout revocation, and password reset revocation. Passwords use Argon2.</p>
           </article>
 
           <article class="security-card reveal">
             <div class="security-card__icon security-card__icon--terracotta" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5c-.7-.9-1.7-1.3-3-1.3-1.7 0-2.8.8-2.8 2 0 2.9 5.8 1.3 5.8 4.1 0 1.2-1.1 2-2.9 2-1.3 0-2.4-.5-3.1-1.4"/></svg>
             </div>
-            <h3>Role-based access</h3>
-            <p>Customer, retailer, and admin permissions are checked server-side and deny by default. UI routes redirect or explain the restriction.</p>
+            <h3>Signed Stripe webhooks</h3>
+            <p>Stripe Checkout deposits use raw-body HMAC-SHA256 verification with a 300-second tolerance, paid status, exact deposit cents, CAD currency, and current-session checks. Placeholder Stripe secrets are rejected in production; local and test runs use the manual provider.</p>
           </article>
 
           <article class="security-card reveal">
             <div class="security-card__icon security-card__icon--gold" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
             </div>
-            <h3>Store scoping</h3>
-            <p>A retailer only sees the assigned store. Cross-store inventory, stock edits, sold-out, and confirmations return 403 or 404 without leaking data.</p>
+            <h3>Pickup code redaction</h3>
+            <p>Every reservation gets a unique 8-character code and a QR payload. Confirmation requires payment or manual deposit and is store-scoped and idempotent. Retailer views redact pickup codes and QR secrets; wrong codes are rejected.</p>
           </article>
 
           <article class="security-card reveal">
             <div class="security-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0-9-9"/><path d="M3 21v-6h6"/><path d="M12 7v5l3 2"/></svg>
             </div>
-            <h3>Rate limiting</h3>
-            <p>Login and registration attempts are reserved atomically in a bounded sliding window. Only trusted proxies can supply X-Forwarded-For.</p>
+            <h3>Exports, email, and config</h3>
+            <p>CSV exports neutralize formula cells. SMTP uses STARTTLS with certificate verification and is required to use STARTTLS in production; reset and login flows are rate-limited. Production config fails closed and <code>/api/ready</code> hides version, environment, and provider detail.</p>
           </article>
 
           <article class="security-card reveal">
             <div class="security-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
-            <h3>Headers and CSP</h3>
-            <p>API responses send nosniff, frame denial, referrer, permissions, and cache policies. Nginx adds a strict Content-Security-Policy and hides server tokens.</p>
+            <h3>Headers, proxy, and limits</h3>
+            <p>Nginx sends a strict CSP with <code>img-src 'self' data: https:</code>, nosniff and referrer policies, query-free access logs, and forwards the client chain with <code>$proxy_add_x_forwarded_for</code>. The web port binds to 127.0.0.1 behind a host TLS proxy, and only configured trusted proxies supply client IPs.</p>
           </article>
 
           <article class="security-card reveal">
@@ -419,30 +531,31 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6"/><path d="M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0Z"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>
             </div>
             <h3>Safe MCP adapter</h3>
-            <p>The stdio MCP server wraps the same REST API with the caller's bearer token. No database access, read-only by default, writes opt-in, tokens redacted.</p>
+            <p>The stdio MCP server wraps the same REST API with the caller's bearer token, has no database access, is read-only by default, redacts tokens, and opts into writes with <code>FLOORFINDER_MCP_ALLOW_WRITES=1</code>, including <code>confirm_sale</code> and <code>confirm_pickup</code>.</p>
           </article>
         </div>
+        <p class="note-line reveal">Accepted limitations are documented honestly in the README and developer docs: Stripe and SMTP calls can run inside DB transactions or request threads, rate limiting is in-memory per API process, registration returns 409 for existing emails, and access tokens remain valid until their short expiry. Live Stripe and SMTP credentials are operator-supplied and are not stored in the repository.</p>
       </div>
     </section>
 
     <section class="section" id="architecture">
       <div class="container arch-layout">
         <div class="arch-diagram reveal" aria-label="FloorFinder runtime architecture diagram">
-          <p class="arch-diagram__label">Runtime topology</p>
+          <p class="arch-diagram__label">Production topology</p>
           <div class="arch-row">
             <div class="arch-node arch-node--accent">
               <strong>React SPA</strong>
-              <span>Customer · Retailer · Admin</span>
+              <span>Customer · Retailer · Admin · Public</span>
             </div>
             <span class="arch-arrow" aria-hidden="true">→</span>
             <div class="arch-node arch-node--green">
               <strong>FastAPI</strong>
-              <span>JWT auth · RBAC · Swagger</span>
+              <span>JWT + refresh cookie · Stripe webhooks · RBAC</span>
             </div>
             <span class="arch-arrow" aria-hidden="true">→</span>
             <div class="arch-node">
               <strong>PostgreSQL 17</strong>
-              <span>users · lots · reservations</span>
+              <span>users · lots · reservations · payments</span>
             </div>
           </div>
           <div class="arch-down" aria-hidden="true">↕</div>
@@ -454,33 +567,35 @@
             <span class="arch-arrow" aria-hidden="true">→</span>
             <div class="arch-node">
               <strong>FloorFinder MCP</strong>
-              <span>stdio adapter · bearer token</span>
+              <span>stdio adapter · bearer token · read-only default</span>
             </div>
             <span class="arch-arrow" aria-hidden="true">→</span>
             <div class="arch-node">
               <strong>REST API</strong>
-              <span>/api · same RBAC rules</span>
+              <span>/api · same RBAC and pickup rules</span>
             </div>
           </div>
         </div>
 
         <div class="arch-copy reveal">
           <p class="eyebrow">Under the hood</p>
-          <h3>A stack that can grow into the pilot.</h3>
+          <h3>A production stack, delivered as one system.</h3>
           <ul class="tech-chips" aria-label="Technology stack">
             <li>React 19</li>
             <li>Vite 8</li>
             <li>TypeScript</li>
             <li>FastAPI</li>
             <li>SQLAlchemy 2</li>
+            <li>Alembic</li>
             <li>PostgreSQL 17</li>
-            <li>JWT + Argon2</li>
-            <li>Swagger UI</li>
+            <li>Stripe Checkout</li>
+            <li>Nginx</li>
             <li>Playwright</li>
+            <li>GitHub Actions</li>
             <li>MCP 2.4</li>
           </ul>
-          <p>FloorFinder is built on the proposed production stack, so the prototype is not throwaway. The data model, API structure, design system, and core screens can be reused for the pilot build.</p>
-          <p>An ICM support layer under <code>ai_support_docs/</code> holds agent roles, decisions, workflows, test reports, security reviews, and current state. It keeps future work traceable instead of buried in chat history.</p>
+          <p>The production Compose topology keeps PostgreSQL and the API internal, binds the Nginx web tier to loopback for a host TLS proxy, and includes healthchecks and log rotation. Deployment, backups, health checks, and live credential steps are documented in <a href="https://github.com/RaymiKC/floor-finder/blob/main/docs/DEPLOYMENT.md" target="_blank" rel="noopener">docs/DEPLOYMENT.md</a>.</p>
+          <p>An ICM support layer under <code>ai_support_docs/</code> holds agent roles, architecture decisions, workflows, test reports, security and code reviews, and memory so future work stays traceable. See the <a href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/INDEX.md" target="_blank" rel="noopener">ICM index</a>.</p>
         </div>
       </div>
     </section>
@@ -490,29 +605,29 @@
         <div class="section-head reveal">
           <p class="eyebrow">Verified end to end</p>
           <h2>Automated checks back <em>every claim.</em></h2>
-          <p>Tests run against PostgreSQL 17, the React build, and the real MCP server. Run them yourself from the setup section in the README.</p>
+          <p>Final verified run: backend tests against PostgreSQL 17, MCP unit and stdio tests, the production Playwright walkthrough, and a live MCP smoke against a running API. Run them yourself from the README.</p>
         </div>
 
         <div class="proof-grid">
           <article class="proof-card reveal">
-            <strong>44</strong>
+            <strong>106</strong>
             <span>Backend tests</span>
-            <p>Pricing, search, reservations, hold protection, commission idempotency, auth, RBAC, store scoping, rate limits, and config validation.</p>
+            <p>Pricing, search, reservations, Stripe webhooks, pickup codes, retailer catalogue and CSV import, admin exports/refunds, auth, RBAC, store scoping, rate limits, notifications, and config validation.</p>
           </article>
           <article class="proof-card reveal">
-            <strong>135</strong>
+            <strong>136</strong>
             <span>MCP tests</span>
-            <p>Config validation, token handling, error mapping, token redaction, tool registration, stdio protocol.</p>
+            <p>Config validation, token handling, error mapping, token redaction, read and write tool registration, <code>confirm_sale</code> and <code>confirm_pickup</code>, and stdio protocol.</p>
           </article>
           <article class="proof-card reveal">
             <strong>19/19</strong>
             <span>Live MCP checks</span>
-            <p>Real stdio MCP client calling the running API as guest, customer, retailer, and admin.</p>
+            <p>Live smoke against the running API as guest, customer, retailer, and admin, including read tools, reservation writes, stock updates, and pickup confirmation.</p>
           </article>
           <article class="proof-card reveal">
-            <strong>64/64</strong>
+            <strong>236/236</strong>
             <span>Playwright checks</span>
-            <p>Desktop, mobile, Swagger OAuth2, role guards, registration, reset, and zero browser console errors.</p>
+            <p>Production and demo-mode browser runs covering public pages, auth and password reset, payment states, pickup codes, retailer catalogue/CSV, admin tabs, desktop and mobile, with zero browser console errors.</p>
           </article>
         </div>
 
@@ -520,14 +635,14 @@
           <article class="start-card reveal">
             <span class="start-card__step">Option 1</span>
             <h3>Run with Docker Compose</h3>
-            <p>Starts PostgreSQL, the API, and the Nginx-served frontend on loopback ports.</p>
+            <p>Local Compose starts PostgreSQL, the API, and Nginx with demo mode enabled. Production Compose uses <code>VITE_DEMO_MODE=false</code> and binds web to loopback.</p>
             <pre><code>$env:JWT_SECRET_KEY = "&lt;32+ character random string&gt;"
 docker compose up --build</code></pre>
           </article>
           <article class="start-card reveal">
             <span class="start-card__step">Option 2</span>
             <h3>Run locally for development</h3>
-            <p>Use the dummy PostgreSQL on port 5434, FastAPI on 8000, and Vite on 5173. Full setup is in the README.</p>
+            <p>Use the dummy PostgreSQL on port 5434, FastAPI on 8000, and Vite on 5173. Full setup and production notes are in the README and DEPLOYMENT guide.</p>
             <pre><code>cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
 
@@ -537,15 +652,16 @@ npm run dev</code></pre>
           <article class="start-card reveal">
             <span class="start-card__step">Explore</span>
             <h3>Open the app and docs</h3>
-            <p>The web app lives on port 5173. Swagger is at <code>/docs</code> in development and test.</p>
+            <p>The web app lives on port 5173. Swagger is at <code>/docs</code> in development and test; production disables API docs.</p>
             <pre><code>App:     http://localhost:5173
 Swagger: http://localhost:8000/docs
-Health:  http://localhost:8000/api/health</code></pre>
+Health:  http://localhost:8000/api/health
+Ready:   http://localhost:8000/api/ready</code></pre>
           </article>
         </div>
 
         <div class="demo-accounts reveal">
-          <strong>Demo accounts</strong>
+          <strong>Demo accounts (sample data)</strong>
           <div class="demo-accounts__row">
             <span>Customer <code>shopper@floorfinder.demo</code></span>
             <span>Retailer <code>retailer@floorfinder.demo</code></span>
@@ -557,12 +673,17 @@ Health:  http://localhost:8000/api/health</code></pre>
         <div class="doc-links" style="margin-top: 28px;">
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder#readme" target="_blank" rel="noopener">
             <strong>README and setup</strong>
-            <span>Full quick start, demo accounts, API table, security notes, and test commands.</span>
+            <span>Quick start, demo walkthrough, API overview, security notes, test commands, and limitations.</span>
             <em>Open README →</em>
+          </a>
+          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/docs/DEPLOYMENT.md" target="_blank" rel="noopener">
+            <strong>Deployment runbook</strong>
+            <span>Production Compose, TLS proxy, environment variables, Stripe and SMTP setup, backups, health, and limits.</span>
+            <em>Read deployment guide →</em>
           </a>
           <a class="doc-link reveal" href="proposal.html">
             <strong>Proposal and estimate</strong>
-            <span>Prototype fee, revisions, future app phases, ongoing costs, and pilot structure.</span>
+            <span>Delivered build summary, commercial phases, revisions, ongoing costs, and pilot structure.</span>
             <em>Read the proposal →</em>
           </a>
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/walkthrough/walkthrough-guide.md" target="_blank" rel="noopener">
@@ -570,15 +691,25 @@ Health:  http://localhost:8000/api/health</code></pre>
             <span>Page-by-page and function-by-function guide to every screen and control.</span>
             <em>Open walkthrough →</em>
           </a>
+          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/walkthrough/e2e-report.md" target="_blank" rel="noopener">
+            <strong>Final E2E report</strong>
+            <span>236/236 Playwright checks passed across production and demo-mode runs, with 43 walkthrough screenshots.</span>
+            <em>Read E2E report →</em>
+          </a>
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/05-architecture/api-contract.md" target="_blank" rel="noopener">
             <strong>API contract</strong>
-            <span>Endpoints, roles, scopes, request and response shapes, errors, and OpenAPI details.</span>
+            <span>Endpoints, roles, scopes, request and response shapes, errors, webhook rules, and OpenAPI details.</span>
             <em>Read API contract →</em>
           </a>
-          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/security-review.md" target="_blank" rel="noopener">
-            <strong>Security review</strong>
-            <span>Independent review findings, remediation, verified controls, and accepted local-demo risks.</span>
+          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/security-review-v2.md" target="_blank" rel="noopener">
+            <strong>Security review v2</strong>
+            <span>Independent production review, remediation evidence, final PASS verdict, and accepted risks.</span>
             <em>Read security review →</em>
+          </a>
+          <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/09-artifacts/reviews/code-review-v2.md" target="_blank" rel="noopener">
+            <strong>Code review v2</strong>
+            <span>Production code review findings, fixed blockers, accepted follow-ups, and final verdict.</span>
+            <em>Read code review →</em>
           </a>
           <a class="doc-link reveal" href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/INDEX.md" target="_blank" rel="noopener">
             <strong>ICM agent docs</strong>
@@ -594,7 +725,7 @@ Health:  http://localhost:8000/api/health</code></pre>
         <div class="cta-panel reveal">
           <div>
             <h2>Ready to show it to <em>participating stores?</em></h2>
-            <p>Open the live prototype locally, walk through the customer-to-commission flow, and use the proposal page to anchor the pilot conversation. All sample data, CAD pricing, and demo accounts are included.</p>
+            <p>Run the local demo or production build, walk through checkout, pickup codes, retailer catalogue tools, and the admin ledger, then use the deployment guide and proposal to anchor the pilot conversation.</p>
           </div>
           <div class="cta-actions">
             <a class="btn btn--ghost" href="proposal.html">Read the proposal</a>
@@ -619,22 +750,24 @@ Health:  http://localhost:8000/api/health</code></pre>
             </span>
             <span class="brand-name">Floor<em>Finder</em></span>
           </a>
-          <p>A working marketplace prototype for clearance and in-stock flooring. Built with React, FastAPI, and PostgreSQL.</p>
+          <p>A production-ready marketplace for clearance and in-stock flooring. Built with React, FastAPI, PostgreSQL, and Stripe Checkout.</p>
         </div>
 
         <div class="footer-col">
           <h4>Explore</h4>
           <a href="#workspaces">Workspaces</a>
-          <a href="#flow">Sample flow</a>
+          <a href="#flow">End-to-end flow</a>
           <a href="#showcase">Screenshot gallery</a>
           <a href="#security">Security</a>
           <a href="#architecture">Architecture</a>
+          <a href="#proof">Tests and verification</a>
         </div>
 
         <div class="footer-col">
           <h4>Project</h4>
           <a href="https://github.com/RaymiKC/floor-finder#readme" target="_blank" rel="noopener">README</a>
           <a href="proposal.html">Proposal and estimate</a>
+          <a href="https://github.com/RaymiKC/floor-finder/blob/main/docs/DEPLOYMENT.md" target="_blank" rel="noopener">Deployment guide</a>
           <a href="https://github.com/RaymiKC/floor-finder/blob/main/mcp_server/README.md" target="_blank" rel="noopener">MCP server guide</a>
           <a href="https://github.com/RaymiKC/floor-finder/blob/main/e2e/README.md" target="_blank" rel="noopener">Playwright walkthrough</a>
         </div>
@@ -644,11 +777,12 @@ Health:  http://localhost:8000/api/health</code></pre>
           <a href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">GitHub repository</a>
           <a href="https://github.com/RaymiKC/floor-finder/blob/main/docs/PROPOSAL.md" target="_blank" rel="noopener">Markdown proposal</a>
           <a href="https://github.com/RaymiKC/floor-finder/blob/main/ai_support_docs/INDEX.md" target="_blank" rel="noopener">ICM index</a>
+          <a href="sitemap.xml">Sitemap</a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>FloorFinder prototype · Sample stores and CAD demo pricing · No real payments</p>
+        <p>FloorFinder production-ready build · Stripe Checkout ready (operator credentials required for live mode) · Sample stores and CAD demo pricing</p>
         <p><a href="https://github.com/RaymiKC/floor-finder" target="_blank" rel="noopener">github.com/RaymiKC/floor-finder</a></p>
       </div>
     </div>
@@ -657,7 +791,7 @@ Health:  http://localhost:8000/api/health</code></pre>
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
     <button class="lightbox__close" type="button" aria-label="Close screenshot viewer">×</button>
     <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Previous screenshot">‹</button>
-    <img src="screenshots/02-customer-offers.png" alt="">
+    <img src="screenshots/customer-offers.png" alt="">
     <div class="lightbox__caption"></div>
     <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Next screenshot">›</button>
   </div>

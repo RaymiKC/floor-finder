@@ -1,56 +1,63 @@
-# FloorFinder walkthrough guide (continued)
+# FloorFinder walkthrough guide (retailer, admin, API and mobile)
 
-Pages 1 to 6 are in [walkthrough-guide.md](walkthrough-guide.md).
+Pages 1 to 6 are in [walkthrough-guide.md](walkthrough-guide.md). Evidence: [e2e-report.md](e2e-report.md) (236/236 checks) and [`screenshots/`](screenshots) (43 PNG files, 2026-12-27).
 
-## Page 7 - Admin workspace (`/admin`)
+## Page 7 - Retailer workspace (`/retailer`)
 
-**Purpose:** track referrals and commission. Requires the admin role.
+**Purpose:** confirm pickups with the customer one-time code and manage the assigned store's catalogue. Requires the retailer role. The demo retailer sees only **Westside Floors - Mississauga** as a fixed Assigned store (no store switcher when one location is assigned).
 
-**Functions:**
-
-| Area | What to read | Expected result |
+| Area | Control / data | Expected result |
 | --- | --- | --- |
-| KPI cards | Reservations, Completed sales, Commission earned, Pending commission | After FF-10245 completes: 1 reservation, $2,200 completed, $110 earned, $0 pending |
-| Referral activity | Ledger row: referral, store, sale value, commission, status, created time | FF-10245 shows Completed and Earned $110 |
-| Idempotency | Repeat the retailer confirmation (API or MCP) and reload admin | Commission remains $110; sales remain $2,200; one referral row |
-| Commission model | Sample equation | 22 x 25 x $4.00 = $2,200 -> $110 deposit -> $110 earned once at pickup |
-| Open retailer workspace | Opens login for retailer role | Admin cannot enter the retailer workspace without switching accounts |
-| Demo guide reset | Open Demo guide and choose Reset demo -> Yes, reset | Restores stock, clears reservations, resets next reference to FF-10245, and signs out |
+| Pickups tab | Pickup code input + Confirm pickup | Normalizes to 8 uppercase letters/digits, ignores spaces, calls `POST /api/retailer/pickups/confirm` |
+| Pickups tab | Wrong code | Inline error `That code does not match a reservation at Westside Floors. Check the code and try again.` (HTTP 404) |
+| Pickups tab | Correct code | Receipt card shows reference and boxes, customer first name, lot, sale value, deposit line, balance due, stock remaining and `Sale complete. Commission was recorded once on this pickup.` |
+| Pickups tab | Repeat confirmation | Idempotent 200 for a completed reservation; commission and stock do not change again |
+| Waiting for pickup | Active holds | Reference, status and payment badges, lot with boxes held, customer, deposit note, sale/deposit/balance, Enter pickup code (reserved holds), View details |
+| Recent activity | Past reservations | Reference, lot/boxes, status and payment badges, sale value, picked up/cancelled time |
+| Reservation view | `/reservation/{ref}` as retailer | Shows `Pickup codes are shown to the customer only.` with Open retailer workspace; no pickup code, QR or customer cancel action |
+| Catalogue tab | Lot cards | Deal tag, status pill (Active, Sold out, Inactive), type, price, SKU, description, On hand / Held / Available metrics, hold note, last checked |
+| Catalogue tab | Edit quantity | Whole numbers only; values below held boxes are rejected with `N boxes are held for active reservations and stay protected. Choose N or more.` |
+| Catalogue tab | Mark sold out | Confirmation dialog; drops available stock to 0 while keeping held boxes protected; disabled when already unavailable |
+| Catalogue tab | Deactivate / Reactivate | Deactivation is disabled with an explanation while boxes are held; otherwise soft-deletes (Inactive, hidden from shopper search and store page); Reactivate restores |
+| Catalogue tab | Add lot | Dialog fields: Lot name, Flooring type, Price per sq. ft. (CAD), Sq. ft. per box, Boxes on hand, Deal tag, Image URL (http(s) or `/` path), Description, SKU, Active; inline validation; submit `Add lot` |
+| Catalogue tab | Edit lot | Same fields pre-filled; `Save changes`; held stock still cannot go below held boxes |
+| Catalogue tab | Import CSV | Required headers `name, flooring_type, price_per_sqft, sqft_per_box, on_hand_boxes, deal_tag, image_url`; optional `description, sku, slug`; Download template; max 1 MB; upserts by SKU or slug |
+| Import result | Counts and errors | Shows Created, Updated, Skipped and Errors counts; invalid rows listed by row number with message while valid rows are saved |
+| Store profile tab | Store details | Read-only name, city, address, phone, hours, description, active lot count, View public store page, Contact support |
 
-## Page 8 - Access restricted and route guards
+## Page 8 - Admin workspace (`/admin`)
 
-**Purpose:** enforce role boundaries in the browser as a convenience on top of server-side authorization.
+Requires the admin role. Tabs are URL-backed: Overview, Stores, Accounts, Ledger (`?tab=...`).
 
-**Functions:**
+| Area | Expected result |
+| --- | --- |
+| Overview KPIs | Reservations (total, active/picked up), Completed sales, Commission earned (5% of completed sales), Pending commission |
+| After FF-10245 completes | 1 reservation (0 active, 1 picked up), $2,200 completed sales, $110 earned commission, $0 pending |
+| Overview lists | Latest reservations with badges and totals; `5%` commission model explanation |
+| Stores tab | Store cards with Active/Inactive status, address, phone, hours, active lot count; Add store; Edit store (name, city, address, phone, slug, hours, description, active); Deactivate store / Reactivate |
+| Accounts tab | All accounts with role badge and Active/Suspended status; Create account (retailer or admin, retailer needs a store); Edit account (name, email, phone, role, store, active); Reset password; self-demotion/suspension and removing the last admin are blocked |
+| Ledger tab | Filters by reservation status, payment status and store; desktop table and mobile cards; row shows referral, customer, store, sale value/deposit, commission with Earned/Pending/Not earned, status/payment badges, created/picked up |
+| Ledger actions | `View` opens the reservation; `Refund` appears only when payment status is `paid` or `refund_pending` and the reservation is not completed. Manual in-store deposits (`not_required`) offer no refund action |
+| Export CSV | Downloads `floorfinder-reservations.csv` (reference, status, payment_status, commission_state, customer name/email, store, totals, commission, timestamps) respecting current filters |
+| Idempotent confirm | Repeating the retailer pickup confirmation via API returns 200 and leaves commission at $110, sales at $2,200 and completed count at 1 after reload |
 
-- Visiting `/retailer` or `/admin` as a guest redirects to `/login?next=...`.
-- Signing in with the wrong role shows **This area needs an admin/retailer account.** with **Switch account** and **Back to my workspace**.
-- Switch account opens login with an explanation; signing in with the correct role replaces the session and returns to the requested page.
-- The server still enforces every rule if a caller bypasses the UI.
+## Demo mode and demo reset
 
-## Page 9 - Swagger UI (`http://127.0.0.1:8000/docs`)
+- Production UI (`VITE_DEMO_MODE=false`): no demo guide button, role switcher, demo accounts or demo footer text; the admin page has no demo reset control.
+- Demo-mode pass (`VITE_DEMO_MODE=true` on port 5174): role switcher and `Open demo guide` are visible; guest guide shows `Five screens. One sample order.` and `Demo reset is available when signed in as Admin.`; login shows three demo role cards with `Use email`; signed-in admin sees `Reset demo`.
+- The automated run resets data through the admin-only API `POST /api/demo/reset` (available when demo seeding is enabled in development/test). Reset restores seed lot stock, clears reservations and commission, and returns the next reference to `FF-10245`.
+- Reset does not remove registered validation customers or soft-deleted non-seed lots. The walkthrough deactivates its `E2E` test lots before reset so shoppers never see them.
 
-**Purpose:** inspect and execute every API endpoint interactively. Available in development and test; disabled in production and staging.
+## Page 9 - Access guards
 
-1. Open `/docs`.
-2. Click **Authorize**.
-3. Enter `admin@floorfinder.demo` and the demo password (or another role, depending on the endpoint you want to test).
-4. Click **Authorize**, then **Close**.
-5. Expand **Admin -> GET /api/admin/overview**.
-6. If prompted, click **Try it out** (the API config enables try-it-out by default).
-7. Click **Execute**.
-
-**Expected result:** status `200` with JSON containing `metrics`, `commission_earned`, `pending_commission`, `referrals`, `commission_rate`, and `currency`.
-
-Notes:
-
-- Public endpoints (`/api/meta`, `/api/offers/search`, `/api/offers/{offer_id}`, `/api/auth/register`, `/api/auth/login`) work without authorizing.
-- Protected endpoints show a lock icon and return `401` without a token or `403` for the wrong role.
-- Do not copy bearer tokens into screenshots, reports, or chat.
+- Guests visiting `/retailer`, `/admin`, `/account`, `/account/reservations` or `/reservation/{ref}` are redirected to `/login?next=...`.
+- A signed-in user with the wrong role sees `This area needs an admin account.` or `This area needs a retailer account.` with Switch account and Back to my workspace.
+- Server-side dependencies still enforce 401/403 on every request; hiding UI is not authorization.
+- Observation for follow-up: signing out from a guarded route can race with `RequireRole` and land on `/login?next=...` instead of `/` because `handleLogout` navigates after `logout()` clears the user (`frontend/src/components/AppShell.tsx` lines 259-265, `frontend/src/components/RequireRole.tsx` lines 29-31). The walkthrough helper handles both outcomes; it is a minor UX consistency issue.
 
 ## API function checklist (curl or HTTP client)
 
-Set an environment variable for the token so it is not placed in shell history files:
+Set the token in a variable and never paste tokens into reports or screenshots.
 
 ```powershell
 $login = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/auth/login' `
@@ -60,45 +67,36 @@ $headers = @{ Authorization = "Bearer $($login.access_token)" }
 Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/auth/me' -Headers $headers
 ```
 
-| Function | Endpoint | Role |
+| Function | Endpoint | Access |
 | --- | --- | --- |
-| Register customer | `POST /api/auth/register` | Public |
-| Login | `POST /api/auth/login` | Public |
-| Current profile | `GET /api/auth/me` | Any authenticated |
-| Search | `GET /api/offers/search` | Public |
-| Quote | `GET /api/offers/{id}` | Public |
-| Reserve | `POST /api/reservations` | Customer |
-| View pickup pass | `GET /api/reservations/{reference}` | Owner, assigned retailer, admin |
-| Cancel | `POST /api/reservations/{reference}/cancel` | Customer owner |
-| Retailer inventory | `GET /api/retailer/locations/{id}/inventory` | Assigned retailer |
-| Edit stock | `PUT /api/retailer/lots/{id}/stock` | Assigned retailer |
-| Sold out | `POST /api/retailer/lots/{id}/sold-out` | Assigned retailer |
-| Confirm sale | `POST /api/retailer/reservations/{reference}/confirm` | Assigned retailer |
-| Admin overview | `GET /api/admin/overview` | Admin |
-| Reset demo | `POST /api/demo/reset` | Admin; route registered only when `SEED_DEMO_DATA=true` |
+| Register / login | `POST /api/auth/register`, `POST /api/auth/login` | Public; sets `ff_refresh` cookie |
+| Refresh / logout | `POST /api/auth/refresh`, `POST /api/auth/logout` | Refresh cookie |
+| Forgot / reset password | `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` | Public; generic 202 for forgot |
+| Profile | `GET/PATCH /api/auth/me` | Any authenticated |
+| Search / quote / stores | `GET /api/offers/search`, `GET /api/offers/{id}`, `GET /api/stores`, `GET /api/stores/{slug}`, `GET /api/meta` | Public |
+| Reservations | `POST /api/reservations`, `GET /api/reservations`, `GET /api/reservations/{ref}`, `POST /api/reservations/{ref}/cancel`, `POST /api/reservations/{ref}/pay` | Owner customer; retailer/admin view omits pickup code |
+| Retailer inventory and lots | `GET /api/retailer/locations`, `GET /api/retailer/locations/{id}/inventory`, `POST /api/retailer/locations/{id}/lots`, `PUT/DELETE /api/retailer/lots/{id}`, `PUT /api/retailer/lots/{id}/stock`, `POST /api/retailer/lots/{id}/sold-out` | Assigned retailer |
+| CSV import | `POST /api/retailer/locations/{id}/lots/import` (multipart `file`) | Assigned retailer |
+| Pickup confirmation | `POST /api/retailer/pickups/confirm`, `POST /api/retailer/reservations/{ref}/confirm` with `pickup_code` | Assigned retailer |
+| Admin overview / stores | `GET /api/admin/overview`, `GET/POST /api/admin/stores`, `PATCH /api/admin/stores/{id}` | Admin |
+| Admin users | `GET/POST /api/admin/users`, `PATCH /api/admin/users/{id}` | Admin |
+| Admin ledger | `GET /api/admin/reservations`, `GET /api/admin/reservations/export`, `POST /api/admin/reservations/{ref}/refund` | Admin |
+| Demo reset | `POST /api/demo/reset` | Admin; registered only when `SEED_DEMO_DATA=true` |
+| Health / readiness | `GET /api/health`, `GET /api/ready` | Public |
 
-## MCP function checklist
+Swagger UI at `/docs` (OAuth2 password flow) is available in development and test and disabled in production and staging. Never screenshot a live Curl block containing a bearer token.
 
-The MCP server exposes the same capabilities over stdio. Obtain a bearer token through `/api/auth/login`, set `FLOORFINDER_API_TOKEN`, and start `python -m floorfinder_mcp.server` from `mcp_server/` (see `mcp_server/README.md`).
+## Mobile behavior (verified at 390x844 and 360x800)
 
-| Tool | Role / mode | Function |
-| --- | --- | --- |
-| `get_meta`, `search_offers`, `get_offer` | Public, always available | Catalog search and quoting |
-| `get_my_profile`, `get_reservation` | Authenticated, read-only | Profile and reservation lookup |
-| `get_retailer_locations`, `get_retailer_inventory`, `get_admin_overview` | Authenticated, read-only | Store and admin reporting |
-| `create_reservation`, `cancel_reservation` | Customer, writes enabled | Manage own reservation |
-| `update_stock`, `mark_sold_out`, `confirm_sale` | Retailer, writes enabled | Store operations |
-| `reset_demo` | Admin, writes enabled | Restore sample data |
+- Routes checked for horizontal overflow: guest `/`, `/offers`, `/offers/2`, `/stores`, `/stores/westside-mississauga`, `/how-it-works`, `/for-stores`, `/faq`, `/contact`, `/terms`, `/privacy`, `/login`, `/register`, `/forgot-password`, `/reset-password`; customer `/`, `/offers`, `/offers/2`, `/account`, `/account/reservations`, `/reservation/FF-10245`; retailer `/retailer`, `/retailer?tab=catalogue`, `/retailer?tab=store`, `/account`; admin `/admin`, `/admin?tab=stores`, `/admin?tab=accounts`, `/admin?tab=ledger`, `/account`, `/stores`.
+- Tap targets: visible buttons, links (excluding inline prose links), inputs, selects, tabs and checkbox labels measure at least 44 px on key screens.
+- Header menu button opens the drawer (`role=dialog`, `aria-expanded=true`); Escape closes it and returns focus to the menu button.
+- Customer bottom navigation shows Search, Stores, Reservations and Account; retailer and admin keep drawer navigation.
+- Offer detail and reservation pages show a sticky bottom action bar (guest reserve prompt, reservation directions/copy action) with a 44 px+ primary button.
+- Admin ledger switches from table to stacked cards; desktop sticky bar stays hidden.
 
-The API enforces every role and ownership check. Write tools are not even registered unless `FLOORFINDER_MCP_ALLOW_WRITES=1`.
+## Notes for the next run
 
-## Mobile behavior
-
-At 390 px wide:
-
-- The header moves the role switcher to a second row and compacts the account controls.
-- Search, login, offers, reserve, pickup pass, retailer, and admin pages stack into a single column with no horizontal overflow.
-- The referral ledger becomes stacked cards instead of a table.
-- Dialogs fit within the viewport.
-
-Verified by the Playwright mobile pass (`64/64` checks total).
+- The report separates expected non-2xx responses (guest refresh 401, wrong password 401, invalid pickup code 404, invalid reset token 400) from the zero console-error assertion.
+- The walkthrough registers a unique `walkthrough.<timestamp>@floorfinder.demo` customer per run for registration and refresh-cookie evidence; demo reset does not delete it.
+- Screenshot filenames are production-relevant (`desktop-*`, `desktop-demo-*`, `mobile-390-*`, `mobile-360-*`) and the folder is refreshed at the start of each run.

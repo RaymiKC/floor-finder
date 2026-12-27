@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-26T20:31:00.906218+00:00",
+  "generatedAt": "2026-12-27T01:33:55.514322+00:00",
   "status": "passed",
   "error": null,
-  "apiOrigin": "http://127.0.0.1:8000/api",
-  "durationSeconds": 6.31,
+  "apiOrigin": "http://127.0.0.1:8000",
+  "durationSeconds": 6.69,
   "totals": {
     "checks": 19,
     "passed": 19
@@ -59,7 +59,7 @@
     },
     {
       "step": "customer",
-      "name": "create_reservation creates FF-10245 with QR pass",
+      "name": "create_reservation creates FF-10245 with QR pass and pickup code",
       "passed": true,
       "detail": ""
     },

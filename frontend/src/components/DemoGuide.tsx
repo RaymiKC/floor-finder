@@ -29,19 +29,19 @@ const GUIDE_STEPS = [
     role: 'Customer',
     screen: 'Reserve',
     title: 'Hold 22 boxes',
-    body: 'Reserve to simulate the 5% deposit of $110. A pickup pass and QR code are created with reference FF-10245.',
+    body: 'Reserve with the customer account to hold 22 boxes with reference FF-10245. A pickup pass and 8-character pickup code are created. The local demo collects the 5% deposit in store; production uses Stripe Checkout.',
   },
   {
     role: 'Retailer',
-    screen: 'Stock & sales',
-    title: 'Scan and confirm',
-    body: 'Sign in as the retailer to see 30 on hand, 22 held and 8 available for the assigned Westside store. Simulate scanning FF-10245, then confirm the sale to release the hold.',
+    screen: 'Stock and pickups',
+    title: 'Confirm with the pickup code',
+    body: 'Sign in as the retailer to see 30 on hand, 22 held and 8 available for the assigned Westside store. Open Pickups, enter the customer pickup code, and confirm the sale to release the hold.',
   },
   {
     role: 'Admin',
-    screen: 'Referrals',
+    screen: 'Ledger and management',
     title: 'Earn the commission once',
-    body: 'Sign in as the admin: FF-10245 moves from Reserved to Completed. The $2,200 sale earns $110 commission, counted only on completion. Admin can reset the demo.',
+    body: 'Sign in as the admin: FF-10245 moves from Reserved to Completed. The $2,200 sale earns $110 commission, counted only on completion. Admin can manage stores and accounts and reset the demo.',
   },
 ];
 
@@ -90,7 +90,7 @@ export function DemoGuide({
 
         <div className="notice notice--info guide-note">
           <Info size={16} aria-hidden="true" />
-          <span>CAD before tax · Sample stores · No live payments, accounts, or QR scanning.</span>
+          <span>CAD before tax · Sample stores · Local demo collects deposits in store; no real emails are sent.</span>
         </div>
 
         <div className="guide-actions">

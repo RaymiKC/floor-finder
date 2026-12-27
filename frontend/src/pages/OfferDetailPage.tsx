@@ -7,6 +7,7 @@ import {
   LogIn,
   MapPin,
   Package,
+  Phone,
   ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -16,6 +17,7 @@ import { ErrorState, LoadingState } from '../components/AsyncState';
 import { ApiError, api, getErrorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import {
+  cx,
   formatMoney,
   formatNumber,
   formatPrice,
@@ -29,7 +31,7 @@ import {
   parseSortParam,
   searchValuesToParams,
 } from '../lib/search';
-import type { OfferQuote } from '../types';
+import type { OfferQuote, StoreSummary } from '../types';
 
 export function OfferDetailPage() {
   const { demoEpoch } = useAppOutletContext();
@@ -42,9 +44,12 @@ export function OfferDetailPage() {
   const values = parseSearchValues(searchParams);
   const sort = parseSortParam(searchParams);
   const backPath = `/offers?${searchValuesToParams(values, sort).toString()}`;
-  const loginNext = encodeURIComponent(`/offers/${offerIdParam}?${searchValuesToParams(values, sort).toString()}`);
+  const loginNext = encodeURIComponent(
+    `/offers/${offerIdParam}?${searchValuesToParams(values, sort).toString()}`,
+  );
 
   const [offer, setOffer] = useState<OfferQuote | null>(null);
+  const [store, setStore] = useState<StoreSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -66,7 +71,16 @@ export function OfferDetailPage() {
     api
       .getOffer(offerId, values.area, values.waste)
       .then((response) => {
-        if (!cancelled) setOffer(response);
+        if (cancelled) return;
+        setOffer(response);
+        api
+          .getStores()
+          .then((stores) => {
+            if (!cancelled) setStore(stores.find((item) => item.id === response.location_id) ?? null);
+          })
+          .catch(() => {
+            if (!cancelled) setStore(null);
+          });
       })
       .catch((requestError) => {
         if (!cancelled) setError(getErrorMessage(requestError));
@@ -87,7 +101,7 @@ export function OfferDetailPage() {
       return;
     }
     if (user.role !== 'customer') {
-      logout();
+      await logout();
       navigate(`/login?next=${loginNext}&reason=role`);
       return;
     }
@@ -106,6 +120,10 @@ export function OfferDetailPage() {
       } catch {
         // Storage is a convenience only; the reservation itself lives on the server.
       }
+      if (reservation.checkout_url) {
+        window.location.assign(reservation.checkout_url);
+        return;
+      }
       navigate(`/reservation/${reservation.reference}`, { state: { justReserved: true } });
     } catch (requestError) {
       setSubmitError(getErrorMessage(requestError));
@@ -123,9 +141,57 @@ export function OfferDetailPage() {
   }
 
   const extraSqft = offer ? Math.max(0, offer.sqft_with_waste - values.area) : 0;
+  const storePath = store ? `/stores/${store.slug}` : '/stores';
+
+  const mainButtonContent = (() => {
+    if (!offer) return null;
+    if (submitting) {
+      return (
+        <>
+          <span className="spinner spinner--sm" aria-hidden="true" />
+          Reserving...
+        </>
+      );
+    }
+    if (!offer.can_reserve) return 'Not enough boxes for this project';
+    if (!user) {
+      return (
+        <>
+          <LogIn size={18} aria-hidden="true" />
+          Sign in to reserve {formatMoney(offer.deposit_amount)}
+        </>
+      );
+    }
+    if (user.role !== 'customer') {
+      return (
+        <>
+          Switch to a customer account
+          <ArrowRight size={18} aria-hidden="true" />
+        </>
+      );
+    }
+    return (
+      <>
+        Reserve {offer.required_boxes} boxes for {formatMoney(offer.deposit_amount)}
+        <ArrowRight size={18} aria-hidden="true" />
+      </>
+    );
+  })();
+
+  const stickyButtonLabel = !offer
+    ? ''
+    : submitting
+      ? 'Reserving...'
+      : !offer.can_reserve
+        ? 'Not enough boxes'
+        : !user
+          ? `Sign in to reserve ${formatMoney(offer.deposit_amount)}`
+          : user.role !== 'customer'
+            ? 'Switch account'
+            : `Reserve for ${formatMoney(offer.deposit_amount)}`;
 
   return (
-    <div className="page page--customer detail-page">
+    <div className={cx('page page--customer detail-page', offer && 'page--has-sticky')}>
       <Link to={backPath} className="back-link">
         <ArrowLeft size={16} aria-hidden="true" />
         Back to offers
@@ -137,7 +203,11 @@ export function OfferDetailPage() {
         <ErrorState
           title="We couldn't open that offer."
           message={error}
-          onRetry={Number.isInteger(offerId) && offerId > 0 ? () => setRetryToken((t) => t + 1) : undefined}
+          onRetry={
+            Number.isInteger(offerId) && offerId > 0
+              ? () => setRetryToken((t) => t + 1)
+              : undefined
+          }
         />
       )}
 
@@ -148,7 +218,10 @@ export function OfferDetailPage() {
               <p className="eyebrow">Step 3 of 3 · Reserve flooring</p>
               <h1>{offer.name}</h1>
               <p className="lede">
-                {offer.store_name} · {offer.city}
+                <Link to={storePath} className="text-link">
+                  {offer.store_name}
+                </Link>{' '}
+                · {offer.city}
               </p>
             </div>
             <div className="detail-head__price">
@@ -160,7 +233,12 @@ export function OfferDetailPage() {
           <div className="detail-layout">
             <div className="detail-main">
               <div className="detail-photo">
-                <img src={offer.image_url} alt={`${offer.name} flooring`} width={900} height={900} />
+                <img
+                  src={offer.image_url}
+                  alt={`${offer.name} flooring`}
+                  width={900}
+                  height={900}
+                />
                 <div className="offer-card__badges">
                   <span className="badge badge--forest">{offer.deal_tag}</span>
                   <span className="badge badge--light">{offer.flooring_type}</span>
@@ -171,6 +249,8 @@ export function OfferDetailPage() {
                 </span>
               </div>
 
+              {offer.description && <p className="detail-description">{offer.description}</p>}
+
               <div className="detail-info-grid">
                 <div className="info-tile">
                   <span className="info-tile__icon" aria-hidden="true">
@@ -180,6 +260,18 @@ export function OfferDetailPage() {
                     <span>Pickup at</span>
                     <strong>{offer.store_name}</strong>
                     <p>{offer.address}</p>
+                    {store?.hours && <p>Hours: {store.hours}</p>}
+                    <div className="info-tile__links">
+                      <Link to={storePath} className="text-link">
+                        View store page
+                      </Link>
+                      {store?.phone && (
+                        <a href={`tel:${store.phone.replace(/\s+/g, '')}`} className="text-link">
+                          <Phone size={13} aria-hidden="true" />
+                          {store.phone}
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="info-tile">
@@ -213,7 +305,10 @@ export function OfferDetailPage() {
                   <div>
                     <span>Box coverage</span>
                     <strong>{offer.sqft_per_box} sq. ft. / box</strong>
-                    <p>{offer.flooring_type}</p>
+                    <p>
+                      {offer.flooring_type}
+                      {offer.sku ? ` · SKU ${offer.sku}` : ''}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -224,7 +319,8 @@ export function OfferDetailPage() {
                   <strong>Held stock is protected.</strong>
                   <p>
                     Reserving keeps these boxes at the store until pickup or cancellation. The
-                    balance is paid in store when you collect your order.
+                    balance is paid in store when you collect your order with your one-time pickup
+                    code.
                   </p>
                 </div>
               </div>
@@ -281,7 +377,7 @@ export function OfferDetailPage() {
                 </div>
                 <div className="price-breakdown__row price-breakdown__row--deposit">
                   <span>
-                    5% deposit today
+                    5% deposit to hold
                     <small>Holds your boxes</small>
                   </span>
                   <strong>{formatMoney(offer.deposit_amount)}</strong>
@@ -314,7 +410,7 @@ export function OfferDetailPage() {
                   <ShieldCheck size={17} aria-hidden="true" />
                   <span>
                     You are signed in as {user.role === 'admin' ? 'an admin' : 'a retailer'}.
-                    Reserving uses a customer account; your current session will be replaced.
+                    Reserving uses a customer account.
                   </span>
                 </div>
               )}
@@ -325,36 +421,36 @@ export function OfferDetailPage() {
                 onClick={handleReserve}
                 disabled={!offer.can_reserve || submitting}
               >
-                {submitting ? (
-                  <>
-                    <span className="spinner spinner--sm" aria-hidden="true" />
-                    Reserving...
-                  </>
-                ) : !offer.can_reserve ? (
-                  'Not enough boxes for this project'
-                ) : !user ? (
-                  <>
-                    <LogIn size={18} aria-hidden="true" />
-                    Sign in to reserve {formatMoney(offer.deposit_amount)}
-                  </>
-                ) : user.role !== 'customer' ? (
-                  <>
-                    Switch to a customer account
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </>
-                ) : (
-                  <>
-                    Reserve {offer.required_boxes} boxes for {formatMoney(offer.deposit_amount)}
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </>
-                )}
+                {mainButtonContent}
               </button>
 
               <p className="reserve-card__fine">
                 <ShieldCheck size={14} aria-hidden="true" />
-                Demo reservation · no payment is taken today
+                5% deposit holds your boxes. Balance is paid in store at pickup.
+              </p>
+              <p className="reserve-card__fine reserve-card__fine--note">
+                You will confirm your deposit at the next step. Card payments are handled
+                securely; if card payment is not available, the deposit is collected in store.
               </p>
             </aside>
+          </div>
+
+          <div className="sticky-bar" role="group" aria-label="Reserve this offer">
+            <div className="sticky-bar__inner">
+              <div className="sticky-bar__info">
+                <span>Total {formatMoney(offer.project_total)}</span>
+                <strong>Deposit {formatMoney(offer.deposit_amount)}</strong>
+              </div>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={handleReserve}
+                disabled={!offer.can_reserve || submitting}
+              >
+                {submitting && <span className="spinner spinner--sm" aria-hidden="true" />}
+                {stickyButtonLabel}
+              </button>
+            </div>
           </div>
         </>
       )}

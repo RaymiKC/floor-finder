@@ -124,3 +124,5 @@ class SlidingWindowLimiter:
 
 login_limiter = SlidingWindowLimiter()
 register_limiter = SlidingWindowLimiter()
+forgot_limiter = SlidingWindowLimiter()
+reset_limiter = SlidingWindowLimiter()

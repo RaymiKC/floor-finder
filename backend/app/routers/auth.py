@@ -3,17 +3,22 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import models, schemas
+from .. import auth_service, models, schemas
 from ..auth_deps import get_current_user
 from ..config import get_settings
 from ..database import get_db
-from ..rate_limit import login_limiter, register_limiter
+from ..rate_limit import (
+    forgot_limiter,
+    login_limiter,
+    register_limiter,
+    reset_limiter,
+)
 from ..security import (
     burn_password_check,
     create_access_token,
@@ -22,25 +27,6 @@ from ..security import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-
-
-def _user_out(user: models.User) -> schemas.UserOut:
-    location = None
-    if user.location is not None:
-        location = schemas.LocationOut(
-            id=user.location.id,
-            store_name=user.location.store_name,
-            city=user.location.city,
-            address=user.location.address,
-            phone=user.location.phone,
-        )
-    return schemas.UserOut(
-        id=user.id,
-        email=user.email,
-        full_name=user.full_name,
-        role=user.role,
-        location=location,
-    )
 
 
 def _trusted_networks(raw: str) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
@@ -118,6 +104,7 @@ def _login_keys(ip: str, email: str) -> list[str]:
 def register(
     payload: schemas.RegisterRequest,
     request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> schemas.TokenResponse:
     settings = get_settings()
@@ -166,8 +153,12 @@ def register(
     db.refresh(user)
 
     token, expires_in = create_access_token(user.id, user.role)
+    refresh_token = auth_service.issue_refresh_token(db, user)
+    auth_service.create_refresh_cookie_value(response, refresh_token)
     return schemas.TokenResponse(
-        access_token=token, expires_in=expires_in, user=_user_out(user)
+        access_token=token,
+        expires_in=expires_in,
+        user=auth_service.user_out(user),
     )
 
 
@@ -182,6 +173,7 @@ def register(
 )
 def login(
     request: Request,
+    response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ) -> schemas.TokenResponse:
@@ -222,8 +214,117 @@ def login(
         login_limiter.release([ip_key], stamp)
     login_limiter.clear([account_key])
     token, expires_in = create_access_token(user.id, user.role)
+    refresh_token = auth_service.issue_refresh_token(db, user)
+    auth_service.create_refresh_cookie_value(response, refresh_token)
     return schemas.TokenResponse(
-        access_token=token, expires_in=expires_in, user=_user_out(user)
+        access_token=token,
+        expires_in=expires_in,
+        user=auth_service.user_out(user),
+    )
+
+
+@router.post(
+    "/refresh",
+    response_model=schemas.TokenResponse,
+    summary="Rotate the refresh token and issue a new access token",
+)
+def refresh(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> schemas.TokenResponse:
+    raw_token = request.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    user, new_refresh_token = auth_service.rotate_refresh_token(db, raw_token)
+    auth_service.create_refresh_cookie_value(response, new_refresh_token)
+    token, expires_in = create_access_token(user.id, user.role)
+    return schemas.TokenResponse(
+        access_token=token,
+        expires_in=expires_in,
+        user=auth_service.user_out(user),
+    )
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Revoke the refresh session and clear the cookie",
+)
+def logout(request: Request, db: Session = Depends(get_db)) -> Response:
+    raw_token = request.cookies.get(auth_service.REFRESH_COOKIE_NAME)
+    auth_service.revoke_refresh_token(db, raw_token)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    auth_service.clear_refresh_cookie(response)
+    return response
+
+
+@router.post(
+    "/forgot-password",
+    response_model=schemas.MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Request a password reset email",
+)
+def forgot_password(
+    payload: schemas.ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> schemas.MessageResponse:
+    settings = get_settings()
+    email_norm = str(payload.email).strip().lower()
+    allowed, retry_after, _stamp = forgot_limiter.acquire(
+        [
+            (
+                f"forgot:ip:{_client_ip(request)}",
+                settings.password_reset_max_attempts,
+                settings.password_reset_window_seconds,
+            ),
+            (
+                f"forgot:account:{_account_key(email_norm)}",
+                settings.password_reset_max_attempts,
+                settings.password_reset_window_seconds,
+            ),
+        ]
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password reset requests. Please wait and try again.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    auth_service.request_password_reset(db, email_norm)
+    return schemas.MessageResponse(
+        detail="If an account exists for that email, a password reset link has been sent."
+    )
+
+
+@router.post(
+    "/reset-password",
+    response_model=schemas.MessageResponse,
+    summary="Reset a password with an emailed token",
+)
+def reset_password(
+    payload: schemas.ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> schemas.MessageResponse:
+    settings = get_settings()
+    allowed, retry_after, _stamp = reset_limiter.acquire(
+        [
+            (
+                f"reset:ip:{_client_ip(request)}",
+                settings.password_reset_max_attempts,
+                settings.password_reset_window_seconds,
+            )
+        ]
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password reset attempts. Please wait and try again.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    auth_service.reset_password(db, payload.token, payload.new_password)
+    return schemas.MessageResponse(
+        detail="Password has been reset. Sign in with your new password."
     )
 
 
@@ -233,4 +334,18 @@ def login(
     summary="Get the signed-in user",
 )
 def me(current_user: models.User = Depends(get_current_user)) -> schemas.UserOut:
-    return _user_out(current_user)
+    return auth_service.user_out(current_user)
+
+
+@router.patch(
+    "/me",
+    response_model=schemas.UserOut,
+    summary="Update your profile",
+)
+def update_me(
+    payload: schemas.ProfileUpdate,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> schemas.UserOut:
+    updated = auth_service.update_profile(db, current_user, payload)
+    return auth_service.user_out(updated)

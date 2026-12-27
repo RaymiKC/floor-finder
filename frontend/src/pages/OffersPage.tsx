@@ -1,4 +1,13 @@
-import { ArrowLeft, ArrowRight, ChevronDown, Clock, MapPin, Package } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  Clock,
+  Info,
+  MapPin,
+  Package,
+  Store,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -98,6 +107,14 @@ export function OffersPage() {
         ? `${resultCount} ${resultCount === 1 ? 'lot is' : 'lots are'} ready for your project.`
         : 'No single lot covers this project yet.';
 
+  const liveMessage = loading
+    ? 'Loading offers...'
+    : error
+      ? 'We could not load offers.'
+      : resultCount > 0
+        ? `${resultCount} ${resultCount === 1 ? 'offer' : 'offers'} found.`
+        : 'No offers found for this project.';
+
   return (
     <div className="page page--customer offers-page">
       <Link to={editSearchPath} className="back-link">
@@ -143,6 +160,21 @@ export function OffersPage() {
         <span className="summary-chip summary-chip--accent">{requiredBoxes} boxes needed</span>
       </div>
 
+      <div className="helper-links">
+        <Link to="/stores" className="helper-link">
+          <Store size={15} aria-hidden="true" />
+          Browse by store
+        </Link>
+        <Link to="/how-it-works" className="helper-link">
+          <Info size={15} aria-hidden="true" />
+          How reservations work
+        </Link>
+      </div>
+
+      <div className="sr-only" role="status" aria-live="polite">
+        {liveMessage}
+      </div>
+
       {loading && <OffersSkeleton />}
 
       {!loading && error && (
@@ -167,6 +199,9 @@ export function OffersPage() {
             <Link to={editSearchPath} className="btn btn--primary">
               Adjust search
               <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <Link to="/stores" className="btn btn--ghost">
+              Browse stores
             </Link>
           </div>
         </div>

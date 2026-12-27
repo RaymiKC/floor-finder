@@ -10,6 +10,7 @@
 
   var currentItems = [];
   var currentIndex = 0;
+  var lastTrigger = null;
 
   function isVisible(element) {
     return element.offsetParent !== null && !element.hidden;
@@ -34,6 +35,7 @@
   }
 
   function openLightbox(item) {
+    lastTrigger = item;
     currentItems = Array.from(document.querySelectorAll('[data-lightbox]')).filter(isVisible);
     currentIndex = Math.max(0, currentItems.indexOf(item));
     renderLightbox();
@@ -47,6 +49,9 @@
   function closeLightbox() {
     lightbox.classList.remove('is-open');
     document.body.style.overflow = '';
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+    }
   }
 
   function stepLightbox(direction) {
@@ -103,6 +108,18 @@
 
   var filterButtons = Array.from(document.querySelectorAll('[data-filter]'));
   var galleryShots = Array.from(document.querySelectorAll('.gallery-grid .shot'));
+  var galleryCount = document.querySelector('[data-gallery-count]');
+
+  function updateGalleryCount() {
+    if (!galleryCount) {
+      return;
+    }
+    var visibleCount = galleryShots.filter(function (shot) {
+      return !shot.hidden;
+    }).length;
+    galleryCount.textContent = 'Showing ' + visibleCount + ' of ' + galleryShots.length + ' desktop screenshots';
+  }
+
   if (filterButtons.length && galleryShots.length) {
     filterButtons.forEach(function (button) {
       button.addEventListener('click', function () {
@@ -113,8 +130,10 @@
         galleryShots.forEach(function (shot) {
           shot.hidden = filter !== 'all' && shot.dataset.category !== filter;
         });
+        updateGalleryCount();
       });
     });
+    updateGalleryCount();
   }
 
   var revealItems = Array.from(document.querySelectorAll('.reveal'));

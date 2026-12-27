@@ -36,6 +36,7 @@ _MAX_BOXES = 100_000
 _MAX_TEXT_LENGTH = 100
 
 _REFERENCE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_PICKUP_CODE_PATTERN = re.compile(r"^[A-Z0-9]{6,16}$")
 
 # Argument annotations: Field bounds become JSON Schema constraints and are validated
 # by the MCP SDK before the tool body runs; the body re-checks them defensively.
@@ -99,6 +100,15 @@ Reference = Annotated[
         max_length=64,
         pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
         description="Reservation reference such as FF-1001.",
+    ),
+]
+PickupCode = Annotated[
+    str,
+    Field(
+        min_length=6,
+        max_length=16,
+        pattern=r"^[A-Za-z0-9]{6,16}$",
+        description="Customer pickup code shown on the pickup pass, for example ABCD2345.",
     ),
 ]
 
@@ -208,6 +218,15 @@ def _normalize_reference(value: str) -> str:
             "starting with a letter or digit, at most 64 characters."
         )
     return reference
+
+
+def _normalize_pickup_code(value: str) -> str:
+    code = value.strip().upper()
+    if not _PICKUP_CODE_PATTERN.fullmatch(code):
+        raise ToolError(
+            "pickup_code must be 6 to 16 letters or digits shown on the customer pickup pass."
+        )
+    return code
 
 
 def _register_read_tools(
@@ -330,10 +349,20 @@ def _register_write_tools(
         return await _api_call(api.mark_sold_out(_ensure_positive_int(lot_id, "lot_id")))
 
     @server.tool(annotations=_WRITE_MUTATE)
-    async def confirm_sale(reference: Reference) -> dict[str, Any]:
-        """Confirm a reserved sale for the retailer's location; completes the reservation and deducts stock."""
+    async def confirm_sale(reference: Reference, pickup_code: PickupCode) -> dict[str, Any]:
+        """Confirm a reserved sale for the retailer's location with the customer's pickup code; completes the reservation and deducts stock."""
         _require_token(settings, "confirm_sale")
-        return await _api_call(api.confirm_sale(_normalize_reference(reference)))
+        return await _api_call(
+            api.confirm_sale(
+                _normalize_reference(reference), _normalize_pickup_code(pickup_code)
+            )
+        )
+
+    @server.tool(annotations=_WRITE_IDEMPOTENT)
+    async def confirm_pickup(pickup_code: PickupCode) -> dict[str, Any]:
+        """Confirm a pickup by customer pickup code for the retailer's location; completes the sale and deducts stock."""
+        _require_token(settings, "confirm_pickup")
+        return await _api_call(api.confirm_pickup(_normalize_pickup_code(pickup_code)))
 
     @server.tool(annotations=_WRITE_IDEMPOTENT)
     async def reset_demo() -> dict[str, Any]:

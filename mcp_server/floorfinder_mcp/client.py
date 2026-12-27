@@ -369,10 +369,19 @@ class FloorFinderClient:
             "POST", f"/retailer/lots/{lot_id}/sold-out", authenticated=True
         )
 
-    async def confirm_sale(self, reference: str) -> dict[str, Any]:
+    async def confirm_sale(self, reference: str, pickup_code: str) -> dict[str, Any]:
         return await self.request(
             "POST",
             f"/retailer/reservations/{quote(reference, safe='')}/confirm",
+            json_body={"pickup_code": pickup_code},
+            authenticated=True,
+        )
+
+    async def confirm_pickup(self, pickup_code: str) -> dict[str, Any]:
+        return await self.request(
+            "POST",
+            "/retailer/pickups/confirm",
+            json_body={"pickup_code": pickup_code},
             authenticated=True,
         )
 

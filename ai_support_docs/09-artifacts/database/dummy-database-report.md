@@ -1,7 +1,7 @@
 # Dummy database report
 
 Date: 2026-12-26  
-Scope: local PostgreSQL dummy database for the authenticated FloorFinder prototype
+Scope: local PostgreSQL dummy database for the production-ready FloorFinder app
 
 ## Result
 
@@ -37,15 +37,17 @@ Demo account identities (emails only):
 
 Passwords are seeded from the demo-only setting documented in README and can be overridden with `DEMO_USER_PASSWORD` before first seed. No plaintext password is stored in PostgreSQL.
 
-## Schema created by `init_db()`
+## Schema (Alembic baseline `0001_initial_schema`)
 
-- `store_locations`: address, city, phone, unique slug.
-- `flooring_lots`: belongs to a location; name, type, price, box coverage, on-hand boxes, image URL, deal tag, last stock check.
-- `users`: unique email, full name, Argon2 hash, role check (`customer`, `retailer`, `admin`), optional location foreign key for retailers, active flag.
-- `reservations`: unique reference, lot, customer user, status check (`reserved`, `completed`, `cancelled`), project area, waste, boxes, totals, commission, timestamps.
+- `store_locations`: address, city, phone, unique slug, description, hours, active flag.
+- `flooring_lots`: belongs to a location; name, type, price, box coverage, on-hand boxes, image URL, deal tag, description, SKU (unique per location), active flag, last stock check.
+- `users`: unique email, full name, phone, Argon2 hash, role check (`customer`, `retailer`, `admin`), optional location foreign key for retailers, active flag.
+- `reservations`: unique reference, lot, customer user, customer name, status (`pending_payment`, `reserved`, `completed`, `cancelled`, `expired`), payment status/provider/reference/checkout URL, pickup code, project area, waste, boxes, totals, deposit, balance, commission, expiry/paid/refunded/pickup/created/completed/cancelled timestamps.
+- `refresh_tokens`: hashed rotating refresh tokens with family id, expiry, revocation and creation timestamps.
+- `password_reset_tokens`: hashed one-time reset tokens with expiry and used timestamp.
 - `demo_sequences`: simple key/value sequence table used to generate `FF-10245` onward.
 
-Schema creation uses SQLAlchemy metadata on startup. Alembic migrations are not part of this prototype.
+Production uses Alembic (`alembic upgrade head`, run by the backend container entrypoint). Development and test still call `init_db()` on startup for convenience. The fresh local database was migrated to `0001_initial_schema` and then seeded.
 
 ## How it was created
 
@@ -63,21 +65,22 @@ The script quotes the database identifier with `psycopg.sql.Identifier`, reads c
 
 ## Verification evidence
 
-- Setup script output: created and seeded `floorfinder_dummy` and `floorfinder_dummy_test`; 6 locations, 12 lots, 3 users, 0 reservations.
-- Backend pytest suite: 44 tests passed against `floorfinder_dummy_test` and the suite is re-runnable on the same database because fixtures clean non-demo users (see `backend/tests/`).
-- Playwright walkthrough: 64/64 checks passed; it created reservations, completed the sample sale, verified reset restored stock and cleared referrals, and registered a temporary customer. Temporary walkthrough customers were removed from `floorfinder_dummy` after the run; the final demo database has 3 users and 0 reservations.
-- MCP live smoke: 19/19 checks passed through the real API and ended with reset restoring Natural Oak to 30 available.
+- Setup script output: migrated fresh `floorfinder_dummy` with `alembic upgrade head`, then seeded 6 locations, 12 lots, 3 users, and 0 reservations.
+- Backend pytest suite: 106 tests passed against `floorfinder_dummy_test`; fixtures clean non-demo users and restore seed state between tests.
+- Playwright production walkthrough: 236/236 checks passed with 0 unexpected console errors, covering customer, retailer, admin, payment/pickup, CSV import, mobile 390/360, and cleanup.
+- MCP live smoke: 19/19 checks passed through the real API and ended with demo reset restoring Natural Oak to 30 available.
+- After final verification, `floorfinder_dummy` was reset one last time to the clean migrated seed state: 6 locations, 12 lots, 3 users, 0 reservations.
 
 ## Reset behavior
 
-`POST /api/demo/reset` is admin-only. It:
+`POST /api/demo/reset` is admin-only and only registered when demo seeding is enabled. It:
 
 1. Deletes all reservations.
-2. Restores each lot's on-hand count and last stock check from seed data.
-3. Resets the reservation reference sequence to `10245`.
-4. Keeps user accounts and their password hashes intact.
+2. Restores each seed lot's on-hand count and last stock check from seed data.
+3. Resets the reservation reference sequence so the next reservation is `FF-10245`.
+4. Keeps user accounts (and non-seed lots) intact.
 
-After reset, the demo database returns to `6` locations, `12` lots, `3` seeded users, and `0` reservations (any self-registered users remain until manually removed).
+After reset, seeded lots return to their starting stock and reservations are cleared. Self-registered users and inactive non-seed lots remain until manually removed; the local database was reset to a fresh migrated seed at the end of the verification run.
 
 ## Security notes and limitations
 

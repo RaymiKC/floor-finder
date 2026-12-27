@@ -155,10 +155,11 @@ succeed. A token for a customer cannot use retailer tools and vice versa; the AP
 | `cancel_reservation(reference)` | customer (owner) | `POST /api/reservations/{reference}/cancel` |
 | `update_stock(lot_id, on_hand_boxes)` | retailer | `PUT /api/retailer/lots/{lot_id}/stock` |
 | `mark_sold_out(lot_id)` | retailer | `POST /api/retailer/lots/{lot_id}/sold-out` |
-| `confirm_sale(reference)` | retailer | `POST /api/retailer/reservations/{reference}/confirm` |
+| `confirm_sale(reference, pickup_code)` | retailer | `POST /api/retailer/reservations/{reference}/confirm` |
+| `confirm_pickup(pickup_code)` | retailer | `POST /api/retailer/pickups/confirm` |
 | `reset_demo()` | admin | `POST /api/demo/reset` |
 
-When writes are disabled (the default) the six write tools are **omitted** from
+When writes are disabled (the default) the seven write tools are **omitted** from
 `tools/list`; calling them is reported as an unknown tool.
 
 ### Argument validation
@@ -175,6 +176,7 @@ the tool body); invalid arguments never reach the API:
 | `sort` | `"price"` or `"availability"` |
 | `city`, `flooring_type` | non-blank, at most 100 characters, no control characters |
 | `reference` | `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` (normalized to upper case, e.g. `FF-1001`) |
+| `pickup_code` | `^[A-Za-z0-9]{6,16}$` (normalized to upper case, e.g. `ABCD2345`) |
 
 ## Error handling
 
@@ -243,9 +245,12 @@ cd mcp_server
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Verified 2026-12-26: 135 tests pass. With the API running, `scripts/live_smoke.py` passes
-19/19 live checks across guest, customer, retailer, and admin; it accepts an API URL with or
-without the `/api` suffix.
+Verified 2026-12-27 UTC: 136 tests pass. The production live smoke against the running API
+PASSED 19/19 checks across guest, customer, retailer, and admin, including `confirm_pickup`
+and `confirm_sale` with pickup codes; it accepts an API URL with or without the `/api`
+suffix. The refreshed report is
+`ai_support_docs/09-artifacts/walkthrough/mcp-integration-report.md` (generated
+2026-12-27T01:33:55Z).
 
 Coverage highlights:
 
@@ -254,7 +259,8 @@ Coverage highlights:
 - public tools work with no token; authenticated tools return a clean error without a token
 - API error status mapping (`401/403/404/409/422/429/500`), FastAPI 422 detail lists,
   non-JSON bodies, timeouts, connection failures, token redaction
-- write tools hidden by default and present (with annotations) when enabled
+- write tools hidden by default and present (with annotations) when enabled, including
+  pickup-code validation and confirmation tools `confirm_sale` and `confirm_pickup`
 - URL normalization/validation, boolean and timeout parsing, `redacted()` never leaks tokens
 
 ## Security notes

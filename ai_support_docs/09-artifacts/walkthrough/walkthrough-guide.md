@@ -1,135 +1,127 @@
-# FloorFinder walkthrough guide (page by page, function by function)
+# FloorFinder walkthrough guide (production flows)
 
-This guide explains how to use every page and function in the authenticated FloorFinder prototype. Demo passwords and local database credentials are intentionally not stored here; use the demo accounts section in [`README.md`](../../../README.md#demo-accounts) and your local gitignored `backend/.env`.
+This guide explains every page and primary function in the production-ready FloorFinder app covered by W-05. Demo passwords and local database credentials are never stored here; use the demo accounts in [`README.md`](../../../README.md#demo-accounts) and the local gitignored `backend/.env`.
 
-Evidence for this guide:
+Evidence (verified 2026-12-27):
 
-- Automated Playwright report: [`e2e-report.md`](e2e-report.md) (64/64 checks)
-- Screenshots: [`screenshots/`](screenshots)
-- MCP live integration report: [`mcp-integration-report.md`](mcp-integration-report.md) (19/19 checks)
-- Security and code review: [`09-artifacts/reviews/`](../reviews/)
+- Automated Playwright report: [`e2e-report.md`](e2e-report.md) and [`e2e-report.json`](e2e-report.json) (236/236 checks, 0 unexpected console errors)
+- Screenshots: [`screenshots/`](screenshots) (43 PNG files: desktop production, demo-mode pass, mobile 390 and 360)
+- Script: `e2e/walkthrough.mjs`, run with `cd e2e; npm run walkthrough`
+- MCP live report from the earlier phase: [`mcp-integration-report.md`](mcp-integration-report.md)
 
-## Before you start
+## Environment
 
-1. Start the stack:
-   - Docker: set `$env:JWT_SECRET_KEY` to a random value of at least 32 characters, run `docker compose up --build`, then open `http://localhost:8080`. Compose binds ports to `127.0.0.1`.
-   - Local: start the API on `http://127.0.0.1:8000` and Vite on `http://127.0.0.1:5173` as described in the README.
-2. Open Swagger at `http://127.0.0.1:8000/docs` in development or test if you want to exercise endpoints directly. API docs are disabled when `ENVIRONMENT` is `production` or `staging`.
-3. Demo accounts (all use the demo-only seed password documented in the README):
+| Service | Value |
+| --- | --- |
+| API | `http://127.0.0.1:8000`, `ENVIRONMENT=development`, `PAYMENTS_PROVIDER=manual`, `SEED_DEMO_DATA=true` |
+| Production-UI web app | `http://127.0.0.1:5173` with `VITE_DEMO_MODE=false` (no demo guide, role switcher or demo cards) |
+| Demo-mode pass | `http://127.0.0.1:5174` with `VITE_DEMO_MODE=true` |
+| Database | local dummy PostgreSQL seeded with 6 stores, 12 lots and 3 demo users |
+| Browser | system Chrome through `playwright-core` |
 
-| Role | Email | What it can access |
+The walkthrough starts a fresh API and both Vite servers, fails fast if ports 8000 or 5173 are already listening (override with `FLOORFINDER_REUSE_SERVERS=1`), and stops every process it spawned in a `finally` block, including on failure. The temporary CSV is removed and owned ports are confirmed free before exit.
+
+## Demo accounts
+
+| Role | Email | Access |
 | --- | --- | --- |
-| Customer | `shopper@floorfinder.demo` | Public catalog, own reservations |
-| Retailer | `retailer@floorfinder.demo` | Assigned store: Westside Floors - Mississauga |
-| Admin | `admin@floorfinder.demo` | Referral metrics, ledger, admin reset |
+| Customer | `shopper@floorfinder.demo` | Public catalogue plus own reservations and account |
+| Retailer | `retailer@floorfinder.demo` | Assigned store only: Westside Floors - Mississauga |
+| Admin | `admin@floorfinder.demo` | Overview, stores, accounts, ledger, admin API reset |
 
-You can also register a new customer from the login page.
+The demo-only password is public in `README.md` and can be overridden with `DEMO_USER_PASSWORD` in `backend/.env`; the script loads it silently. New customers can be registered at `/register`.
 
-## Page 1 - Public home and search (`/`)
+## Page 1 - Home and search (`/`)
 
-**Purpose:** introduce FloorFinder and capture a project search. This page is public.
+| Control / area | Expected result |
+| --- | --- |
+| Defaults | Pickup city `Mississauga`, flooring type `Engineered hardwood`, area `500`, waste `10%` |
+| Area validation | Empty or non-positive area shows `Enter a project area greater than 0 sq. ft.`; over 100,000 is also rejected |
+| Find flooring | Opens `/offers` with the criteria in the query string |
+| Header | Guest sees `Sign in`; production UI hides demo guide, role switcher and demo footer notes |
+| Page sections | Hero, search panel, browse chips, featured lots, stores teaser, for-stores band, how-it-works |
 
-**Functions:**
+## Page 2 - Compare offers (`/offers?city=...`)
 
-| Control | How to use it | Expected result |
-| --- | --- | --- |
-| Pickup city | Choose `Mississauga` or `Brampton` | Filters offers by store city |
-| Flooring type | Choose `Engineered hardwood`, `Vinyl plank`, or `Laminate` | Filters offers by type |
-| Area (sq. ft.) | Enter a positive number, default `500` | Used in box math |
-| Extra for waste | Choose `0%`, `5%`, `10%`, `15%`, or `20%`, default `10%` | Added before rounding up to whole boxes |
-| Find flooring | Submit the form | Empty or invalid area shows an inline error; valid search opens `/offers` |
-| Sign in | Header link for guests | Opens `/login?next=...` |
-| Demo guide | Header compass button | Opens the five-step walkthrough; reset is hidden for guests and non-admins |
-| Role switcher | Customer / Retailer / Admin buttons | Customer opens public home; Retailer and Admin send guests to login for that role |
-
-**Sample search:** Mississauga, Engineered hardwood, 500 sq. ft., 10% waste. Result: 550 sq. ft. with waste, rounded up to 22 boxes at 25 sq. ft. per box.
-
-## Page 2 - Compare offers (`/offers`)
-
-**Purpose:** show only lots that can cover the entire project from one store.
-
-**Functions:**
-
-| Control | How to use it | Expected result |
-| --- | --- | --- |
-| Edit search / summary chips | Review city, type, area, waste, and boxes needed; click Edit search | Returns to page 1 with the current values prefilled |
-| Sort by | Choose `Lowest total` or `Most stock available` | Reorders cards; URL sort parameter updates |
-| Offer card | Read photo, deal tag, available boxes, price per sq. ft., box calculation, whole-box total, stock check time, deposit note | Lowest total is badged; only lots with `available >= required boxes` appear |
-| View deal | Open a lot | Goes to `/offers/{id}` with the quote values |
-| Empty state | Search for an area that no single lot can cover | Explains why no offer appears and offers Adjust search |
-
-**Sample result:** three engineered hardwood lots cover 22 boxes. **Natural Oak** is lowest at $4.00/sq. ft. = **$2,200** total, **$110** deposit, **$2,090** balance. Smoked Walnut is $2,557.50 and Nordic Ash is $2,750.
+| Control / area | Expected result |
+| --- | --- |
+| Summary | Shows city, type, project area, waste, boxes needed (sample: 22 boxes) and Edit search |
+| Sort by | `Lowest total` (default) and `Most stock available` reorder cards and update the URL |
+| Offer card | Photo, deal tag, `Lowest total` badge, available boxes, price per sq. ft., box calculation, whole-box total, stock check time, deposit/balance note |
+| Sample result | Three engineered hardwood lots in Mississauga; Natural Oak is lowest at $2,200 total, $110 deposit and $2,090 balance |
+| View deal | Opens `/offers/{id}` keeping the search criteria |
+| Empty state | Explains when no single lot covers the project and offers Adjust search / Browse stores |
 
 ## Page 3 - Offer detail and reserve (`/offers/{id}`)
 
-**Purpose:** show the selected lot, store pickup details, stock protection, and the full price breakdown before reserving.
+| Control / area | Expected result |
+| --- | --- |
+| Detail tiles | Pickup store, address, phone, hours, available boxes, held note, last stock check, box coverage and SKU |
+| Order summary | Project area, waste, coverage (550 sq. ft.), 22 boxes, total $2,200, 5% deposit $110, balance $2,090 |
+| Guest primary action | `Sign in to reserve $110` sends to `/login?next=...`; production login shows no demo cards |
+| Customer primary action | `Reserve 22 boxes for $110` creates a manual-provider reservation and opens `/reservation/FF-10245` |
+| Non-customer | Retailer/admin see the switch-account notice and cannot reserve |
+| Sticky action bar | Hidden on desktop (tested at 1440 px); visible at <=940 px with total, deposit and primary action |
+| Insufficient stock | Disabled reserve with a shortfall notice when available boxes are below the required boxes |
 
-**Functions:**
+## Public trust and store pages
 
-| Control | How to use it | Expected result |
-| --- | --- | --- |
-| Back to offers | Return to the offers grid | Preserves search parameters |
-| Detail tiles | Read pickup address, available boxes, last stock check, box coverage | Reflects live stock |
-| Order summary | Review area, waste, coverage, boxes, price per sq. ft., total, deposit, balance | Sample: 500 sq. ft. + 10% = 550 sq. ft. = 22 boxes, $2,200 / $110 / $2,090 |
-| Primary button (guest) | Click Sign in to reserve $110 | Redirects to /login with this offer as the return path |
-| Primary button (customer) | Click Reserve 22 boxes for $110 | Creates a reservation and opens the pickup pass |
-| Primary button (retailer or admin) | Click Switch to a customer account | Signs in again as a customer because reservations are customer-only |
-| Insufficient stock | Open a lot whose available boxes are below the requirement | Warning explains the shortfall and disables reserving |
-| Stock conflict on submit | Reserve when stock changed in another session | Shows the safe API error and refreshes the quote |
+| Route | Expected content and functions |
+| --- | --- |
+| `/stores` | Heading `Stores near you.`, six seed store cards, city filter chips (All cities, Brampton, Mississauga), address, hours when set, active lot count, View store |
+| `/stores/{slug}` | Store hero, Get directions, phone link, active lots list with View offer, whole-box/pickup notice |
+| `/how-it-works` | Four simple steps, Your total explained, Holds, pickup codes and refunds |
+| `/for-stores` | Store benefits, How it works for your store, catalogue tools, Commission recorded once |
+| `/faq` | Grouped `<details>` accordion for shoppers, payments/refunds and stores |
+| `/contact` | Email `hello@floorfinder.ca`, response time, pickup-code privacy reminder, store link |
+| `/terms`, `/privacy` | Plain-language legal and privacy sections with contact link |
 
-## Page 4 - Login and registration (`/login`)
+## Page 4 - Login, registration, refresh session and password help
 
-**Purpose:** authenticate a customer, retailer, or admin, or create a new customer account.
+| Control / route | Expected result |
+| --- | --- |
+| `/login` | Sign in / Create customer account tabs; production shows `Why FloorFinder` aside and no demo accounts or demo note |
+| Wrong password | Generic `Incorrect email or password.` (HTTP 401) with no account enumeration |
+| `/register` tab | Full name, email, password checklist (10+ chars, upper, lower, number, symbol), confirm password, terms checkbox; creates customer and signs in |
+| Refresh cookie | Login and registration set `ff_refresh` HttpOnly, SameSite=Lax, Path `/api/auth`, non-secure in local development; access token stays in memory only |
+| Reload | Full page reload calls `POST /api/auth/refresh` (200) and restores the customer header; no token is stored in localStorage or sessionStorage |
+| `/forgot-password` | Valid and unknown emails both return HTTP 202 and the same generic message; confirmation shows no reset link or token; invalid email is rejected inline |
+| `/reset-password` | Missing token shows `That reset link is invalid or has expired.`; invalid token submit returns 400 and the same safe error state with Request a new link |
+| Sign out | Account menu or profile Sign out revokes the refresh session and clears the cookie |
 
-**Functions:**
+## Page 5 - Account settings and My reservations
 
-| Control | How to use it | Expected result |
-| --- | --- | --- |
-| Sign in tab | Enter email and password and submit | On success, returns to `next` or the role workspace; shows user chip in the header |
-| Create customer account tab | Enter full name, email, password, confirm password | Creates a customer, signs in, and opens the public home |
-| Demo account cards | Click **Use email** on a role card | Fills that demo email and focuses the password field |
-| Wrong password | Submit an incorrect password | Shows generic `Incorrect email or password.`; repeated failures trigger 429 rate limiting |
-| Role switch notice | Arrive from another role with `?reason=role` | Explains that signing in replaces the current session |
-| Signed-in banner | Visit `/login` while signed in | Shows current account, Open workspace, and Sign out |
-| Password rules (register) | Use at least 10 characters with uppercase, lowercase, a number, and a symbol | Weak passwords are rejected with a clear error |
+| Route | Expected content and functions |
+| --- | --- |
+| `/account` | Identity card with role badge; Profile form with full name, read-only email and optional phone; Save changes shows `Profile saved.`; Sign out; reset-by-email link |
+| `/account/reservations` | All / Active / Past filter chips with counts; reservation cards with status and payment badges, boxes, total, deposit, created date; `Show pickup code` for active holds and `View details` for past holds |
 
-**After sign-in:** the header shows initials, name, role, assigned store (for retailers), and a Sign out button. The header role switcher sends a signed-in user to login when the target role is different.
+## Page 6 - Reservation and pickup pass (`/reservation/{reference}`)
 
-## Page 5 - Pickup pass and reservation (`/reservation/{reference}`)
+| Area | Expected result |
+| --- | --- |
+| Manual provider | New reservation is `reserved` / `payment_status=not_required`; headline `Your flooring is on hold.`; notice says the deposit is collected in store and no online payment is needed |
+| Pickup pass | Badges `Reserved` and `Deposit due in store`, 8-character pickup code formatted `XXXX XXXX`, QR code (`data:image/svg+xml`), store address, reference and Get directions |
+| Order summary | Reference, quantity, project area, price calculation, total, deposit due in store, balance due in store, manual payment note |
+| Progress steps | Reserved online, Pay balance and pick up, Sale complete |
+| Customer actions | Get directions, Cancel reservation (dialog copy depends on payment status), View in My reservations; sticky mobile bar offers Get directions or Copy pickup code |
+| Retailer/admin view | Pickup code and QR are not rendered; role-specific button opens the retailer workspace or admin ledger; customer cancel is hidden |
 
-**Purpose:** confirm the hold and provide the in-store pickup code. Requires authentication; customers see only their own reservations.
+Stripe-only states (`pending_payment`, `paid`, `expired`, `refund_pending`, `refunded`) render dedicated headline/step/cancel copy and Pay/Check payment/refund actions when applicable. Local validation uses the manual provider.
 
-**Functions:**
+## Production-flow checklist (verified 2026-12-27)
 
-| Control | How to use it | Expected result |
-| --- | --- | --- |
-| Pickup pass | Show QR code, reference, store address, and status | Sample reference is `FF-10245`; QR encodes `https://floorfinder.ca/scan/FF-10245` |
-| Order summary | Review boxes, area, price calculation, total, deposit, balance | Matches the quote |
-| Progress timeline | Track Reserved online, Pay balance and pick up, Sale complete | Updates with status |
-| Continue as retailer (customer, reserved) | Opens login for the retailer role, then returns to the retailer workspace with this reference | Retailer can scan and confirm the pickup |
-| Cancel reservation (customer only) | Opens a confirmation dialog; confirm to release the hold | Reservation becomes Cancelled and stock returns; cancelling again is safe |
-| Retailer or admin viewing the pass | Open the pass from the retailer workspace or admin overview | Shows Open retailer workspace or Open admin overview; customer cancel is hidden and the API still rejects non-customer cancel with 403 |
-| Continue as admin (customer, completed) | Opens login for admin and returns to the referral ledger | Admin sees the completed sale and commission |
-| Access control (direct URL) | Sign in as a different customer and open someone else's reference | Server returns 404 to avoid leaking reservation existence |
+- [x] Demo data reset via admin API before the run; seeded defaults restored at the end
+- [x] Public search, validation, offers, lowest total, sorting and offer detail
+- [x] Store directory, store detail, how-it-works, for-stores, FAQ, contact, terms, privacy
+- [x] Production login without demo chrome, wrong password, registration and refresh-cookie reload
+- [x] Account settings save and My reservations list
+- [x] Manual reservation FF-10245, pickup code, QR, confirmation copy and account entry
+- [x] Retailer store scope, pickup code confirmation, stock protection, catalogue CRUD, CSV import and cleanup
+- [x] Admin overview, stores, accounts, ledger, CSV export, idempotent pickup confirmation and reset
+- [x] Forgot-password generic 202 response and reset-password error states
+- [x] Demo-mode pass: role switcher, demo guide, demo cards and admin reset control
+- [x] Mobile at 390x844 and 360x800: overflow, 44px tap targets, drawer Escape, bottom nav, sticky actions
+- [x] No unexpected browser console errors or unhandled page errors
 
-## Page 6 - Retailer workspace (`/retailer`)
-
-**Purpose:** manage stock for the retailer's assigned store and confirm online holds. Requires the retailer role.
-
-**Functions:**
-
-| Area | Control / data | Expected result |
-| --- | --- | --- |
-| Header | Assigned store | Shows only Westside Floors - Mississauga for the demo retailer |
-| Waiting for pickup | Active hold card | Shows reference `FF-10245`, customer name, boxes held, sale value, deposit, balance |
-| Simulate QR scan | Opens the reservation-found dialog with QR and totals | Confirm sale completes the reservation, releases the hold, and updates stock |
-| Stock by lot | On hand / Held / Available | Natural Oak starts at 30 / 22 / 8 and becomes 8 / 0 / 8 after pickup |
-| Edit quantity | Change boxes on hand | Valid values update counts; any value below held boxes is rejected with a protected-stock message |
-| Mark sold out | Confirm on a lot | Sets available and on-hand to the held count (22 held stays protected; an unheld lot drops to 0) |
-| Recent activity | Completed or cancelled rows | Completed row offers View commission, which opens admin login |
-| Other store access | Call another location or lot directly | Server rejects with 403 (wrong location) or 404 (lot not at assigned store) |
-
-
----
-
-Continued in [walkthrough-guide-admin-and-api.md](walkthrough-guide-admin-and-api.md): Page 7 Admin workspace, Page 8 access guards, Page 9 Swagger UI, API and MCP checklists, and mobile behavior.
+Retailer, admin, access guard, API and mobile details continue in [walkthrough-guide-admin-and-api.md](walkthrough-guide-admin-and-api.md).

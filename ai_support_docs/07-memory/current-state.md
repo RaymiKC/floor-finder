@@ -4,57 +4,61 @@ Snapshot date: 2026-12-26. Labels: `verified`, `in progress`, `planned`. Update 
 
 ## Summary
 
-The FloorFinder prototype now includes authentication and RBAC, a local dummy PostgreSQL database, an MCP server linked to the authenticated REST API, an ICM documentation layer with an Overseer and subagent roles, and a Playwright page-by-page walkthrough. All phase workstreams are verified on 2026-12-26. Production deployment hardening remains planned and tracked in [known-issues.md](known-issues.md) and the backlog.
+FloorFinder is now a production-ready marketplace app with real payment lifecycle support, verified pickup codes, retailer catalogue management, admin store/account/ledger controls, customer accounts, password reset, transactional notifications, Alembic migrations, fail-closed production configuration, CI, deployment runbooks, and a mobile-first production UI. The production-readiness task board (W-01 to W-08) is complete; accepted limitations remain documented in [known-issues.md](known-issues.md).
 
 ## Verified delivery
 
-- **Prototype flows:** customer search, offer comparison, reservation with QR pickup pass `FF-10245`, retailer hold protection and idempotent sale confirmation, admin referral ledger with one-time $110 commission, and admin-only demo reset. Sample data: 6 store locations, 12 lots, 3 demo users.
-- **Authentication and security:** OAuth2 password flow issuing HS256 JWT bearer tokens, Argon2 hashes, `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, server-side role dependencies, reservation ownership, store-scoped retailer access, admin-only reset, generic login errors with dummy hash, login/register rate limits, security headers, CORS allowlist, and guarded React routes. Swagger UI at `/docs` uses the OAuth2 scheme.
-- **Fail-closed configuration:** `JWT_SECRET_KEY` is required (at least 32 characters) with no source fallback; `ENVIRONMENT` must be `development`, `test`, `production`, or `staging`; production and staging require `SEED_DEMO_DATA=false` and disable `/docs`, `/redoc`, `/openapi.json`, and `/api/demo/reset`.
-- **Rate limiting:** atomic acquire before verification, hashed account keys, stale-key sweep and key-count bound, successful sign-in releases only its own IP attempt and clears account history, and trusted-proxy IP resolution via `TRUSTED_PROXY_IPS` with Nginx overwriting `X-Forwarded-For`.
-- **Dummy database:** PostgreSQL 17.7 on `localhost:5434`; `floorfinder_dummy` has 6 locations, 12 lots, 3 users, 0 reservations, sequence at 10245; `floorfinder_dummy_test` backs pytest. Credentials only in local gitignored `.env` and shell variables, never in docs or artifacts.
-- **MCP server:** stdio MCP adapter over the authenticated REST API, read-only by default, write tools opt-in with `FLOORFINDER_MCP_ALLOW_WRITES=1`, no database access, token redaction, redirects disabled. `.vscode/mcp.json` uses `mcp_server/.venv` and a password prompt input.
-- **Playwright walkthrough:** `e2e/walkthrough.mjs` launches API and Vite when ports are free, drives system Chrome, covers desktop, Swagger OAuth2, role-specific pickup-pass actions, registration, role guards, and mobile, and writes reports and 26 screenshots.
-- **ICM docs:** `ai_support_docs/` with L0 `AGENTS.md`, L1 `INDEX.md`, numbered folders `00` through `11`, Overseer and subagent roles, task board, memory, templates, and artifacts; `.github/agents/` wrappers and `.github/copilot-instructions.md` point to the canonical files.
-- **Public docs:** `README.md`, `.env.example`, `docker-compose.yml`, `docs/PROPOSAL.md` addendum, `mcp_server/README.md`, `e2e/README.md`, and refreshed 19 screenshots in `docs/screenshots/`.
-- **Public GitHub repository and project site:** <https://github.com/RaymiKC/floor-finder> is public; the static project site at <https://raymikc.github.io/floor-finder/> includes a screenshot gallery, architecture, security overview, test evidence, and `<https://raymikc.github.io/floor-finder/proposal.html>`. It deploys from `docs/` with `.github/workflows/pages.yml`.
+- **Customer flow:** public search and store discovery, whole-box comparison, registration/login with refresh-cookie sessions, account and profile management, reservation history, payment states and checkout handoff, pickup code and QR pass, cancellation and refund states, forgot/reset password, plus How it works, For stores, FAQ, Contact, Terms, and Privacy pages.
+- **Retailer workspace:** store-scoped inventory, held-stock and deactivation protection, lot create/edit/stock/sold-out/deactivate, CSV import with row-level errors, pickup queue, store-scoped pickup-code confirmation, and redaction of pickup codes from retailer views.
+- **Admin workspace:** overview metrics, store management, account creation and activation/suspension with self/last-admin guards, reservation ledger filters, CSV export with formula-injection sanitization, and refund handling.
+- **Payments:** manual provider for local/test (deposit collected in store) and Stripe Checkout for production with card-only payment method, signed webhook handling, paid/amount/currency validation, current-session expiry, 60-second Stripe expiry buffer, expired/cancelled late-payment visibility and refundability, and idempotent state transitions.
+- **Authentication and security:** short-lived HS256 access tokens (15 minutes), rotating refresh tokens in an HttpOnly SameSite=Lax cookie scoped to `/api/auth`, reuse-family revocation, logout revocation, password-reset tokens, Argon2 hashes, login/register/password-reset rate limits, trusted-proxy IP resolution, explicit CORS, security headers, CSP, query-free nginx access logs, SMTP STARTTLS certificate verification, and placeholder-secret rejection.
+- **Production platform:** Alembic baseline migration, multi-stage non-root backend image running migrations before uvicorn, backend structured JSON logs and request IDs, `/api/health` and `/api/ready` (production returns status only), production Compose with internal Postgres/API and loopback-only web port, `.env.production.example`, bootstrap-admin script, CI workflow, and `docs/DEPLOYMENT.md`.
+- **MCP server:** stdio MCP adapter over the authenticated REST API, read-only by default with opt-in writes, seven write tools including `confirm_sale(reference, pickup_code)` and `confirm_pickup(pickup_code)`, token redaction, and no direct database access.
+- **Sample data and database:** local PostgreSQL 17 on `localhost:5434`; `floorfinder_dummy` was reset, migrated with Alembic baseline, and seeded with 6 store locations, 12 lots, 3 demo users, 0 reservations; `floorfinder_dummy_test` backs backend pytest. Credentials stay only in gitignored local env files.
+- **Demo mode:** Vite dev uses `frontend/.env.development` (`VITE_DEMO_MODE=true`); production builds default to `VITE_DEMO_MODE=false`; local Compose builds with demo mode true; production Compose builds with demo mode false.
+- **Public repository and project site:** <https://github.com/RaymiKC/floor-finder> (public) and <https://raymikc.github.io/floor-finder/> with refreshed production screenshots, feature overview, security, architecture, evidence, and proposal page.
 
 ## Evidence (verified 2026-12-26)
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Backend pytest against PostgreSQL 17 | 44 passed, re-runnable on same test DB | `backend/tests/`; [task board](../11-archive/2026-12-26-auth-mcp-icm-walkthrough.md) |
-| MCP unit and stdio tests | 135 passed | `mcp_server/tests/` |
+| Backend pytest against PostgreSQL 17 | 106 passed | `backend/tests/` |
+| MCP unit and stdio tests | 136 passed | `mcp_server/tests/` |
 | MCP live smoke against running API | 19/19 passed | [mcp-integration-report.md](../09-artifacts/walkthrough/mcp-integration-report.md) |
-| Playwright walkthrough | 64/64 passed, no console errors | [e2e-report.md](../09-artifacts/walkthrough/e2e-report.md) |
+| Playwright production walkthrough | 236/236 passed, 0 unexpected console errors, 43 screenshots | [e2e-report.md](../09-artifacts/walkthrough/e2e-report.md) |
 | Frontend production build | `tsc --noEmit` and Vite build pass | `frontend/` build output |
-| Docker Compose config | valid with `JWT_SECRET_KEY` set; ports bound to loopback | `docker compose config --quiet` |
-| Dummy database seed | 6 locations, 12 lots, 3 users, 0 reservations | [dummy-database-report.md](../09-artifacts/database/dummy-database-report.md) |
-| Walkthrough guide | page-by-page and function-by-function | [walkthrough-guide.md](../09-artifacts/walkthrough/walkthrough-guide.md), [walkthrough-guide-admin-and-api.md](../09-artifacts/walkthrough/walkthrough-guide-admin-and-api.md) |
-| Security and code reviews | findings fixed or accepted with rationale | [security-review.md](../09-artifacts/reviews/security-review.md), [code-review.md](../09-artifacts/reviews/code-review.md), [overseer-evaluation.md](../09-artifacts/reviews/overseer-evaluation.md) |
+| Compose configuration | local and production configs valid | `docker compose config --quiet` |
+| Migrations and seed | fresh `floorfinder_dummy` migrated to `0001_initial_schema` and seeded | Alembic + `scripts.setup_database` |
+| Security review v2 | final verdict PASS; all MEDIUM/LOW findings remediated | [security-review-v2.md](../09-artifacts/reviews/security-review-v2.md) |
+| Code review v2 | final verdict accept with follow-ups; no blockers; S9/S10 tracked | [code-review-v2.md](../09-artifacts/reviews/code-review-v2.md) |
+| Walkthrough guides | page-by-page and function-by-function for production flows | [walkthrough-guide.md](../09-artifacts/walkthrough/walkthrough-guide.md), [walkthrough-guide-admin-and-api.md](../09-artifacts/walkthrough/walkthrough-guide-admin-and-api.md) |
 
 ## Environment snapshot
 
-- Services and ports: API 8000, Vite 5173, Compose web 8080, Compose db 5432, dummy db 5434. Compose ports bind to `127.0.0.1`.
+- Services and ports: API 8000, Vite 5173 (demo pass 5174), local Compose web 8080, production web host port `127.0.0.1:${WEB_PORT:-8080}`, dummy db 5434. Manual verification processes are stopped and ports are free.
 - API docs: `/docs`, `/redoc`, `/openapi.json` in development and test; disabled in production and staging.
-- Demo account emails: `shopper@floorfinder.demo` (customer), `retailer@floorfinder.demo` (retailer, Westside Mississauga), `admin@floorfinder.demo` (admin). The demo-only seed password is public in `README.md` and overridable with `DEMO_USER_PASSWORD`; real secrets are never stored in docs.
+- Demo account emails: `shopper@floorfinder.demo` (customer), `retailer@floorfinder.demo` (retailer, Westside Mississauga), `admin@floorfinder.demo` (admin). The demo-only seed password is public in `README.md`; production and staging reject demo seeding.
 - Dummy database names: `floorfinder_dummy` and `floorfinder_dummy_test`. Connection strings and passwords are not recorded here.
-- Runtime processes from verification are stopped; ports 8000 and 5173 are free. Local PostgreSQL on 5434 is a system service.
-- Repository: <https://github.com/RaymiKC/floor-finder> (public). Project site: <https://raymikc.github.io/floor-finder/> (GitHub Pages, Actions workflow `.github/workflows/pages.yml`, source folder `docs/`). Live site verification on 2026-12-26: 1440 px and 390 px widths have no horizontal overflow, 24 images load, gallery lightbox and filters work, proposal page has 7 sections and 2 tables, and there are no console errors.
+- Repository: <https://github.com/RaymiKC/floor-finder> (public). Project site: <https://raymikc.github.io/floor-finder/> (GitHub Pages, Actions workflow `.github/workflows/pages.yml`, source folder `docs/`).
 
-## Known limitations and accepted local-demo risks
+## Accepted limitations and accepted risks
 
-- No migration framework; schema is created from SQLAlchemy metadata on startup (KI-010).
-- Rate limiting is in-memory per process and resets on restart; move to Redis before production (KI-005).
-- Frontend stores the bearer token in `sessionStorage`; CSP is present and no XSS sinks were found, but use httpOnly cookies plus CSRF protection for production (KI-013).
-- Swagger persists authorization in browser storage in development and test; docs are disabled in production and staging.
-- Registration returns `409` when an email already exists; switch to a non-enumerating verification flow before launch if needed.
-- Stateless JWTs have no refresh, revocation, password reset, email verification, MFA, or account lockout.
-- Demo accounts use a public password in local development; production and staging reject demo seeding. Provision production accounts separately.
-- Open issues and production follow-ups: [known-issues.md](known-issues.md) and [backlog](../08-tasks/backlog/post-prototype-production.md).
+- Stripe and SMTP require real operator credentials; no live Stripe or SMTP call is exercised in tests.
+- SMTP is optional; without `SMTP_HOST` notifications fall back to structured logs without secrets or full recipients.
+- Rate limiting is in-memory per process; move to a shared store before multi-instance deployment.
+- Stripe provider HTTP calls and SMTP delivery run synchronously on request paths (tracked as KI-034 / S9-S10).
+- Provider checkout cancellation expiry is best-effort; late payments are recorded for refund but not auto-refunded.
+- Access tokens remain valid until their short expiry unless the account is deactivated (DB-checked on every request).
+- Store images are URLs; object storage upload is a follow-up. Production CSP allows `https:` images for retailer-supplied URLs.
+- Swagger authorization persists in browser storage only in development/test; docs are disabled in production and staging.
+- Registration returns `409` for an existing email; non-enumerating registration remains a future improvement.
+- HSTS is expected at the TLS edge reverse proxy; nginx master runs as root and web has no separate healthcheck (KI-039).
+- Demo reset restores seed lots, clears reservations and sequence, but does not delete registered non-demo users or inactive non-seed lots.
+- Open issues and production follow-ups: [known-issues.md](known-issues.md).
 
 ## Next steps
 
-1. Review the Overseer evaluation and decide which production backlog items enter the pilot scope.
-2. Before any shared deployment: configure secret management, HTTPS, a least-privilege database role, shared rate limiting, audit logging, and non-enumerating registration.
-3. Present the prototype and walkthrough guide to participating stores; capture feedback as a new task board entry.
+1. Provision production secrets, TLS reverse proxy, Stripe keys/webhook, SMTP credentials, and a least-privilege database role; follow [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
+2. Run `scripts.bootstrap_admin` once, create stores and retailer accounts through the admin UI, and confirm the Stripe webhook endpoint.
+3. Present the production app and refreshed site to participating stores; capture pilot feedback and billing/payout requirements as a new task board entry.

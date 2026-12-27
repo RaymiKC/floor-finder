@@ -65,3 +65,70 @@ export function pluralize(count: number, singular: string, plural = `${singular}
 export function percentLabel(value: number): string {
   return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 }
+
+export function formatLongDate(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+
+export function formatDateTimeLong(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-CA', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
+
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name;
+}
+
+export function formatPickupCode(code: string): string {
+  const clean = code.replace(/\s+/g, '').toUpperCase();
+  return clean.replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+export function normalizePickupCode(input: string): string {
+  return input.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8);
+}
+
+export function minutesUntil(iso: string | null | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  const target = new Date(iso).getTime();
+  if (Number.isNaN(target)) return null;
+  return Math.ceil((target - now) / 60000);
+}
+
+export function timeLeftLabel(iso: string | null | undefined, now = Date.now()): string {
+  const minutes = minutesUntil(iso, now);
+  if (minutes === null) return '';
+  if (minutes <= 0) return 'less than a minute';
+  if (minutes < 2) return 'less than a minute';
+  if (minutes < 60) return `${minutes} minutes`;
+  const hours = Math.round(minutes / 60);
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
+export function todayStamp(): string {
+  return new Date().toISOString().slice(0, 10);
+}

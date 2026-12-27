@@ -26,6 +26,9 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-FloorFinder!Demo2026}
+      # Local demo collects deposits in store; never uses Stripe keys.
+      PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-manual}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       # Required: set JWT_SECRET_KEY in your shell before docker compose up.
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY to a random value of at least 32 characters}
       # nginx is the only trusted proxy in this Compose network.
@@ -51,6 +54,8 @@ services:
   web:
     build:
       context: ./frontend
+      args:
+        VITE_DEMO_MODE: "true"
     depends_on:
       api:
         condition: service_healthy

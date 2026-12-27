@@ -6,38 +6,57 @@ Shared vocabulary for FloorFinder docs, UI copy, tests, and agent reports. Use t
 
 | Term | Meaning |
 | --- | --- |
-| FloorFinder | Marketplace concept where shoppers reserve local flooring stock and stores honour holds at pickup |
-| Lot | One store's stock of one flooring product, with price per sq ft, box coverage, and on-hand boxes |
+| FloorFinder | Marketplace web app where shoppers reserve local flooring stock and stores honour holds at pickup |
+| Store | A participating store location (`store_locations`), with slug, address, phone, optional description and hours, and active state |
+| Store directory | Public page listing active stores with city filter and active lot counts |
+| Lot | One store's stock of one flooring product, with price per sq ft, box coverage, optional SKU and description, active state, and on-hand boxes |
 | Offer | A lot quoted for a specific project area and waste allowance |
-| Offer summary | Lot, store, price, and stock counts without project-specific totals |
+| Offer summary | Lot, store, price, stock counts, description, SKU, and active state without project-specific totals |
 | Offer quote | Offer summary plus required boxes, sqft with waste, total, deposit, balance, and flags |
 | Box coverage | Square feet covered by one box, 25 sq ft in sample data |
 | Waste allowance | Extra percent added to area for cuts and mistakes, 0 to 50 percent allowed, 0 to 20 offered in UI |
 | Required boxes | `max(1, ceil(area * (1 + waste/100) / box coverage))` |
 | Whole-box total | Required boxes times box coverage times price per sq ft, in CAD before tax |
-| Deposit | 5 percent of whole-box total, rounded half-up to cents, paid online in the concept |
+| Deposit | 5 percent of whole-box total, rounded half-up to cents. Paid online through Stripe Checkout in Stripe mode, or collected in store in manual mode |
 | Balance | Whole-box total minus deposit, paid in store at pickup |
-| Pickup pass | Reservation view with reference, QR code, store, totals, and status |
+| Pickup pass | Reservation view with reference, pickup code, QR code, store, totals, status, and payment status |
 | Reference | Unique reservation code in the form `FF-<number>`, starting `FF-10245` |
-| QR payload | URL encoded in the pickup QR code: `https://floorfinder.ca/scan/<reference>` |
-| Reserved | Active reservation state that holds stock |
+| Pickup code | Random unique 8-character code from an unambiguous uppercase alphabet (no I, O, 0, 1) shown to the customer and admin; hidden from retailers; required to confirm pickup |
+| QR payload | Payload encoded in the pickup QR code: `floorfinder-pickup:<reference>:<pickup_code>` |
+| Pickup confirmation | Retailer action by pickup code (or reference plus code) that completes a reserved, paid or in-store-deposit sale at the retailer's store |
+| Pending payment | Reservation state before the Stripe deposit is paid; an active hold until `expires_at` |
+| Reserved | Active reservation state that holds stock (paid in Stripe mode, or deposit due in store in manual mode) |
 | Completed | Sale confirmed at pickup. Stock decremented, hold released, commission earned |
-| Cancelled | Reservation cancelled before pickup. Hold released, commission void |
+| Cancelled | Reservation cancelled before pickup. Hold released; commission void; paid Stripe deposits are refunded or marked `refund_pending` |
+| Expired | Unpaid `pending_payment` hold past `expires_at` or closed by a Stripe expiry webhook. Does not hold stock |
+| Active hold | `reserved` reservations plus `pending_payment` reservations before expiry |
+| Payment status | One of `unpaid`, `paid`, `refund_pending`, `refunded`, `not_required` (manual), `failed` |
+| Payment provider | `manual` for local/test in-store deposit, `stripe` for Checkout deposits |
 | On hand | Total physical boxes recorded for a lot |
-| Held | Boxes reserved by active `reserved` reservations |
+| Held | Boxes reserved by active holds |
 | Available | On hand minus held, floored at 0 |
-| Hold protection | Rule that stock edits and sold out cannot drop on hand below held boxes |
+| Hold protection | Rule that stock edits, lot updates, and CSV updates cannot drop on hand below held boxes |
 | Referral | Admin ledger entry for a reservation and its commission state |
 | Commission | FloorFinder fee equal to the deposit, earned once when a sale completes |
-| Commission states | `earned` on completed, `pending` on reserved, `void` on cancelled |
-| Demo reset | Admin-only action that restores seed stock, clears reservations, and resets the sequence |
+| Commission states | `earned` on completed, `pending` on active holds, `void` on cancelled or expired |
+| Ledger export | Admin CSV download of filtered reservation and commission rows |
+| Demo reset | Admin-only action that restores seeded lot stock, clears reservations, and resets the sequence; available only when demo data is seeded |
+| Demo mode | Frontend build flag `VITE_DEMO_MODE` that shows the demo role switcher, demo guide, and demo copy. On in Vite development and local Compose; off in production builds |
 | Retailer store scope | A retailer account is bound to one store location and sees only that location |
-| Demo role switcher | Pre-auth header control that switched customer, retailer, and admin views. Being replaced by login and role-aware navigation |
+| Bootstrap admin | One-time script `scripts.bootstrap_admin` that creates or promotes an active admin from `BOOTSTRAP_ADMIN_*` in production |
 
 ## Technical and ICM
 
 | Term | Meaning |
 | --- | --- |
+| Access token | Short-lived HS256 JWT bearer token (15 minutes default) kept in browser memory and sent as `Authorization: Bearer` |
+| Refresh token | Rotating random token stored hashed with a family id, delivered in the `HttpOnly` cookie `ff_refresh` with path `/api/auth`; reuse of a revoked token revokes the family |
+| Single-flight refresh | Frontend behavior that shares one `/api/auth/refresh` call across parallel 401s and retries the failed request once |
+| Stripe webhook | `POST /api/payments/stripe/webhook` receiving raw-body signed events (`checkout.session.completed`, `checkout.session.expired`) |
+| Manual provider | Local/test payment mode where the deposit is collected in store and reservations are `reserved` / `not_required` |
+| Production-like environment | `production` or `staging`; startup fails unless demo seeding is off, Stripe is configured, `FRONTEND_URL` is https, CORS has no wildcard, and cookies are secure |
+| Fail-closed config | Startup validation that rejects missing secrets, placeholders, unsafe environments, and incomplete production configuration |
+| Alembic | Migration tool for the PostgreSQL schema; baseline revision `0001_initial_schema` |
 | ICM | Interpretable Context Methodology. Folder structure and small routed docs that act as agent architecture |
 | L0 to L5 | Progressive context layers: governance, navigation, agent instructions, workflows, task knowledge, detailed references |
 | CONTEXT.md | Short router file in a folder, under 80 lines, listing what lives there and when to load it |

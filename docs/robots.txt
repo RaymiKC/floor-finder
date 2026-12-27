@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://raymikc.github.io/floor-finder/sitemap.xml
