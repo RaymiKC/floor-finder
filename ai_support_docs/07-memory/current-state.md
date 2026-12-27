@@ -17,6 +17,7 @@ The FloorFinder prototype now includes authentication and RBAC, a local dummy Po
 - **Playwright walkthrough:** `e2e/walkthrough.mjs` launches API and Vite when ports are free, drives system Chrome, covers desktop, Swagger OAuth2, role-specific pickup-pass actions, registration, role guards, and mobile, and writes reports and 26 screenshots.
 - **ICM docs:** `ai_support_docs/` with L0 `AGENTS.md`, L1 `INDEX.md`, numbered folders `00` through `11`, Overseer and subagent roles, task board, memory, templates, and artifacts; `.github/agents/` wrappers and `.github/copilot-instructions.md` point to the canonical files.
 - **Public docs:** `README.md`, `.env.example`, `docker-compose.yml`, `docs/PROPOSAL.md` addendum, `mcp_server/README.md`, `e2e/README.md`, and refreshed 19 screenshots in `docs/screenshots/`.
+- **Public GitHub repository and project site:** <https://github.com/RaymiKC/floor-finder> is public; the static project site at <https://raymikc.github.io/floor-finder/> includes a screenshot gallery, architecture, security overview, test evidence, and `<https://raymikc.github.io/floor-finder/proposal.html>`. It deploys from `docs/` with `.github/workflows/pages.yml`.
 
 ## Evidence (verified 2026-12-26)
 
@@ -39,6 +40,7 @@ The FloorFinder prototype now includes authentication and RBAC, a local dummy Po
 - Demo account emails: `shopper@floorfinder.demo` (customer), `retailer@floorfinder.demo` (retailer, Westside Mississauga), `admin@floorfinder.demo` (admin). The demo-only seed password is public in `README.md` and overridable with `DEMO_USER_PASSWORD`; real secrets are never stored in docs.
 - Dummy database names: `floorfinder_dummy` and `floorfinder_dummy_test`. Connection strings and passwords are not recorded here.
 - Runtime processes from verification are stopped; ports 8000 and 5173 are free. Local PostgreSQL on 5434 is a system service.
+- Repository: <https://github.com/RaymiKC/floor-finder> (public). Project site: <https://raymikc.github.io/floor-finder/> (GitHub Pages, Actions workflow `.github/workflows/pages.yml`, source folder `docs/`). Live site verification on 2026-12-26: 1440 px and 390 px widths have no horizontal overflow, 24 images load, gallery lightbox and filters work, proposal page has 7 sections and 2 tables, and there are no console errors.
 
 ## Known limitations and accepted local-demo risks
 
